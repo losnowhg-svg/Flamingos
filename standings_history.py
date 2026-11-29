@@ -85,3 +85,24 @@ def positions(matches, rows, ours='FLAMINGOS'):
 def previous(history):
     """Our place before the latest round with results (None for the first round)."""
     return history[-2]['pos'] if len(history) >= 2 else None
+
+
+def table_round(matches, today=None):
+    """3.26: the round the table is after: the latest round with at least half of its matches played
+    (a single early match of the next round, or a late one of an old round, does not move it)."""
+    import datetime as dt
+    totals, played = {}, {}
+    for m in matches or []:
+        rnd = m.get('round')
+        if not rnd:
+            continue
+        totals[rnd] = totals.get(rnd, 0)+1
+        if m.get('score') is not None and (today is None or not isinstance(m.get('date'), dt.date) or m['date'] <= today):
+            played[rnd] = played.get(rnd, 0)+1
+    done = [rnd for rnd, n in played.items() if n*2 >= totals[rnd]]
+    return max(done) if done else None
+
+
+def round_label(matches, today=None):
+    rnd = table_round(matches, today)
+    return f'GIORNATA {rnd}' if rnd else ''

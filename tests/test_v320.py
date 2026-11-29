@@ -192,7 +192,7 @@ class NextMatch(unittest.TestCase):
 
     def test_a_match_chosen_by_hand_stays_until_the_site_moves_on(self):
         friendly = dict(ARDENS, opponent='AMICHEVOLE', date='18/11/2026')
-        self.assertEqual(cs.match_step(friendly, ARDENS, ARDENS, TODAY), ('keep', {}))
+        self.assertEqual(cs.match_step(friendly, ARDENS, ARDENS, TODAY), ('other', ARDENS))   # 3.26: kept, with a button
         mustangs = dict(ARDENS, opponent='FC MUSTANGS', date='04/12/2026')
         self.assertEqual(cs.match_step(friendly, mustangs, ARDENS, dt.date(2026, 11, 25))[0], 'apply')
 

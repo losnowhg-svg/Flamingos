@@ -13,7 +13,7 @@ import card_video
 import cards
 import figurine_data as fd
 import pagelle
-from sequence_ui import current_config
+from sequence_ui import current_config, season_games
 from studio_state import sanitize_match
 from ui_utils import progress_with_eta
 
@@ -109,7 +109,7 @@ def _video_controls(prefix, default_track):
 
 def _context(match, fulltime, squad):
     return dict(fulltime=fulltime, round=match.get('round', 0), scorers=st.session_state.get('season_scorers') or [],
-                games=st.session_state.get('season_games') or [], mvps=st.session_state.get('season_mvps') or [],
+                games=season_games(), mvps=st.session_state.get('season_mvps') or [],
                 season=fd.season_label(fulltime.get('date') if 'GG' not in str(fulltime.get('date')) else match.get('date')),
                 team=match.get('our_name', 'FLAMINGOS'))
 
@@ -146,19 +146,25 @@ def show_figurine(root, library):
 
 # --- Pagelle -----------------------------------------------------------------------------------------
 
+def pagelle_memory(fulltime):
+    """3.26: votes and comments of this match only (see figurine_data.pagelle_memory)."""
+    memory = fd.pagelle_memory(st.session_state.get('pagelle_memory'), fulltime)
+    st.session_state['pagelle_memory'] = memory
+    return memory
+
+
 def _pagelle_tab(match, fulltime, squad, logo, ctx):
     players = fd.played(current_config('Convocati'), squad)
     line = fd.score_line(fulltime)
     st.caption(f'Partita: **{line}** (dall\'editor Full Time). Chi ha giocato arriva dai Convocati; i gol dai marcatori.')
     goals = fd.goals_by_player(fulltime)
-    memory = st.session_state.setdefault('pagelle_memory', {})
-    rows = [dict(giocatore=p['name'], voto=memory.get(p['name'], {}).get('voto', ''),
-                 nota=memory.get(p['name'], {}).get('nota', ''),
-                 gol=int(memory.get(p['name'], {}).get('gol', goals.get(p['name'], 0)))) for p in players]
+    memory = pagelle_memory(fulltime)
+    rows = fd.pagelle_rows(players, memory, goals)
     preview, controls = st.columns([1, 1.15], gap='large')
     with controls:
         st.markdown('**I voti**')
-        edited = st.data_editor(rows, hide_index=True, width='stretch', key='pagelle_editor_'+_sig([p['name'] for p in players]),
+        edited = st.data_editor(rows, hide_index=True, width='stretch',
+                                key='pagelle_editor_'+_sig([p['name'] for p in players], fd.pagelle_key(fulltime), goals),
                                 column_config={
                                     'giocatore': st.column_config.TextColumn('Giocatore', disabled=True),
                                     'voto': st.column_config.SelectboxColumn('Voto', options=fd.VOTE_OPTIONS, width='small',
@@ -166,8 +172,7 @@ def _pagelle_tab(match, fulltime, squad, logo, ctx):
                                     'nota': st.column_config.TextColumn('Commento', max_chars=60),
                                     'gol': st.column_config.NumberColumn('Gol', min_value=0, max_value=9, step=1, width='small')})
         edited = edited.to_dict('records') if hasattr(edited, 'to_dict') else list(edited)
-        for r in edited:
-            memory[r['giocatore']] = dict(voto=r.get('voto') or '', nota=r.get('nota') or '', gol=int(r.get('gol') or 0))
+        fd.remember(memory, edited, goals)
         by_name = {p['name']: p for p in players}
         voted = [dict(by_name[r['giocatore']], vote=fd.parse_vote(r.get('voto')), note=str(r.get('nota') or '')[:60],
                       goals=int(r.get('gol') or 0)) for r in edited if fd.parse_vote(r.get('voto')) is not None]

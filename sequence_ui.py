@@ -91,8 +91,23 @@ def apply_match_everywhere(match):
         models[template] = apply_match(template, current_config(template), match, event)
         revisions[template] = revisions.get(template, 0)+1
         st.session_state.pop('png_'+template, None)
+    if st.session_state.get('csi_matches'):                 # 3.26: the round the table is after, not our next one
+        import standings_history as sh
+        from shared_store import now
+        label = sh.round_label(st.session_state['csi_matches'], now().date())
+        if label:
+            models['Classifica'] = dict(models['Classifica'], round_label=label)
     refresh_opponent_form()
     return match
+
+
+def season_games():
+    """3.26: every played game of the season (CSI results plus the ones added by hand or from the Full Time)."""
+    import integration as ig
+    import season_stats
+    ours = sanitize_match(st.session_state.get('shared_match'))['our_name']
+    return ig.merge_games(season_stats.our_games(st.session_state.get('csi_matches') or [], ours),
+                          st.session_state.get('season_games') or [])
 
 
 def refresh_opponent_colors():
@@ -147,7 +162,7 @@ def _figurine_scene(root, template, library, preset_override, scale):
         from team_looks import OFFICIAL_SQUAD
         squad = [dict(p) for p in OFFICIAL_SQUAD]
     ctx = dict(fulltime=fulltime, round=match.get('round', 0), scorers=st.session_state.get('season_scorers') or [],
-               games=st.session_state.get('season_games') or [], mvps=st.session_state.get('season_mvps') or [],
+               games=season_games(), mvps=st.session_state.get('season_mvps') or [],
                season=fd.season_label(match.get('date')), team=match.get('our_name', 'FLAMINGOS'))
     payload = figurine_scenes.payloads(st.session_state, squad, ctx['mvps'], ctx['scorers'], ctx)[template]
     if payload is None:

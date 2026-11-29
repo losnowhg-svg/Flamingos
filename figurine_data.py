@@ -255,3 +255,41 @@ def card_caption(edition, member, ctx, vote=None, rarity='base'):
     }.get(edition, ('🃏 FIGURINE FLAMINGOS', f'La figurina di {name}{tag}, stagione {ctx.get("season", "")}.'))
     return '\n'.join([first[0], '', first[1], f'Rarità: {rare} ✨', '', 'Collezionatele tutte 🦩', '',
                       HASHTAGS+' #Figurine'])
+
+
+# --- 3.26: pagelle of one match ----------------------------------------------------------------------
+
+def pagelle_key(fulltime):
+    """The match the votes belong to: Full Time date and opponent."""
+    import integration as ig
+    home = fulltime.get('our_side', 'Casa') == 'Casa'
+    return f"{fulltime.get('date', '')}|{ig.norm(fulltime.get('away_name' if home else 'home_name', ''))}"
+
+
+def pagelle_memory(stored, fulltime):
+    """{'match': key, 'rows': {NAME: {...}}} for this match; another match (or the old format, one list
+    for every match) starts empty."""
+    key = pagelle_key(fulltime)
+    if isinstance(stored, dict) and stored.get('match') == key and isinstance(stored.get('rows'), dict):
+        return stored
+    return {'match': key, 'rows': {}}
+
+
+def pagelle_rows(players, memory, goals):
+    """The table: votes from this match, goals from the Full Time scorers unless changed in the table."""
+    rows = []
+    for p in players:
+        saved = memory['rows'].get(p['name'], {})
+        rows.append(dict(giocatore=p['name'], voto=saved.get('voto', ''), nota=saved.get('nota', ''),
+                         gol=int(saved['gol']) if 'gol' in saved else int(goals.get(p['name'], 0))))
+    return rows
+
+
+def remember(memory, edited, goals):
+    """Store what was typed; the goals only when they differ from the Full Time (so the scorers lead)."""
+    for r in edited:
+        entry = dict(voto=r.get('voto') or '', nota=r.get('nota') or '')
+        gol = int(r.get('gol') or 0)
+        if gol != int(goals.get(r['giocatore'], 0)):
+            entry['gol'] = gol
+        memory['rows'][r['giocatore']] = entry
