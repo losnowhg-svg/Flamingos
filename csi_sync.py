@@ -51,7 +51,7 @@ def held_until(match, hold_days=HOLD_DAYS):
 
 
 def match_step(current, fields, last, today, hold_days=HOLD_DAYS):
-    """('apply' | 'update' | 'hold' | 'keep', fields to write).
+    """('apply' | 'update' | 'hold' | 'other' | 'keep', fields to write).
 
     current: the shared match in the app; fields: our next match on the site (csi_page.match_fields);
     last: the fields the site gave the previous time (what a friend may have corrected since)."""
@@ -66,7 +66,8 @@ def match_step(current, fields, last, today, hold_days=HOLD_DAYS):
         changed = {k: fields[k] for k in keys if current.get(k) != fields[k]}
         return ('update', changed) if changed else ('keep', {})
     if last and _same_match(last, fields):
-        return 'keep', {}                                # the site has not moved on: a friend chose another match
+        return 'other', dict(fields)                     # the site has not moved on: a friend chose another match
+                                                         # (3.26: kept, with a button to go back to the league)
     if rescheduled(current, fields, last, today):        # same match, new day: only what the site changed
         changed = {k: fields[k] for k in FIELDS if k in fields and last.get(k) != fields[k] and current.get(k) != fields[k]}
         return ('update', changed) if changed else ('keep', {})

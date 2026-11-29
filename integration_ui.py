@@ -86,6 +86,9 @@ def season_box(config):
 def _apply(template, result):
     models = st.session_state.setdefault('studio_models', {})
     config = models[template]
+    played = sanitize_match(st.session_state.get('shared_match'))
+    if ig.same_team(played['opponent'], result['opp']):     # 3.26: the label is the round of our result
+        config = dict(config, round_label=f"GIORNATA {played['round']}")
     updated = ig.apply_provisional(config, result, _ours())
     if updated is None:
         return

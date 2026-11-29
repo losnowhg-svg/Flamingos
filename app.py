@@ -47,7 +47,7 @@ import app_shell
 app_shell.style()                        # 3.23: app style (fonts, cards, bottom bar on the phone)
 with st.container(key='app_head'):
     st.title('FLAMINGOS STUDIO')
-    st.caption('3.25 / colori degli avversari e meteo della partita')
+    st.caption('3.26 / pagelle, figurine, classifica e partita a mano più precise')
 
 from library import show_library
 from studio_ui import show_studio

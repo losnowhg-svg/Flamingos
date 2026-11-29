@@ -133,6 +133,27 @@ def _climb(models, revisions, page, sync, force):
         sync['prev_pos'] = prev
 
 
+def set_table_round(models, revisions, matches, today, sync=None, force=False):
+    """3.26: the Classifica says the round it is after ('GIORNATA 11' once the 11th is played), not the
+    round of our next match. Written when the table or the round changes; a hand edit stays until then."""
+    import standings_history as sh
+    label = sh.round_label(matches, today)
+    if not label:
+        return False
+    sync = sync if sync is not None else {}
+    if not force and label == sync.get('round_label'):
+        return False
+    sync['round_label'] = label
+    config = sanitize_config('Classifica', models.get('Classifica', defaults('Classifica')))
+    if config.get('round_label') == label:
+        return False
+    config['round_label'] = label
+    models['Classifica'] = sanitize_config('Classifica', config)
+    revisions['Classifica'] = revisions.get('Classifica', 0)+1
+    st.session_state.pop('png_Classifica', None)
+    return True
+
+
 def apply_page(page, sync, force=False, today=None):
     """Put the girone into the app; only what changed on the site since last time. Returns what changed."""
     import csi_sync as cs
@@ -149,7 +170,7 @@ def apply_page(page, sync, force=False, today=None):
             if template in models:                           # a new word on the site: read it again
                 models[template] = dict(models[template], opponent_colors_for='')
     rows_sig = cs.signature(page['standings'])
-    new_table = bool(force or rows_sig != sync.get('standings'))
+    new_table = bool(force is True or rows_sig != sync.get('standings'))   # 3.26: not when only moving on
     if new_table:
         _set_standings(models, revisions, page['standings'])
         sync['standings'] = rows_sig
@@ -157,9 +178,10 @@ def apply_page(page, sync, force=False, today=None):
     _climb(models, revisions, page, sync, new_table)
     current = sanitize_match(st.session_state.get('shared_match'))
     step, fields = cs.match_step(current, page['fields'], sync.get('next'), today)
-    if step == 'hold' and force == 'match':
+    if step in ('hold', 'other') and force == 'match':
         step = 'apply'
     sync['held'] = None
+    sync['other'] = dict(fields) if step == 'other' else None   # 3.26: a match chosen by hand, button to go back
     if step == 'apply':
         apply_match_everywhere(dict(current, **fields))
         sync['next'] = dict(page['fields'])
@@ -175,6 +197,8 @@ def apply_page(page, sync, force=False, today=None):
         sync['held'] = dict(fields)
     elif page['fields']:
         sync['next'] = dict(page['fields']) if cs._same_match(current, page['fields']) else sync.get('next')
+    if set_table_round(models, revisions, page['matches'], today, sync, new_table or step == 'apply'):
+        parts.append('giornata della classifica')
     match = sanitize_match(st.session_state.get('shared_match'))
     when = cs.parse_date(match['date']) or (page['next']['date'] if page['next'] else None)
     if when:
@@ -285,10 +309,13 @@ def update_weather(force=False):
         if robust.is_control(exc):
             raise
         found, error = None, type(exc).__name__
+    new_match = ((sync.get('weather') or {}).get('for') != sig)
     sync['weather'] = {'for': sig, 'at': now.isoformat(timespec='minutes'), 'error': error}
     st.session_state['csi_sync'] = sync
-    if error:
-        return None
+    if error and not new_match:
+        return None                                      # same match: the last forecast is still the best we have
+    if error:                                            # 3.26: a new match never keeps the old match's weather
+        found = dict(weather='', note='Previsione non arrivata: riprovo tra poco.')
     found = found or dict(weather='', note='')
     models = st.session_state.setdefault('studio_models', {})
     revisions = st.session_state.setdefault('studio_revisions', {})
@@ -473,6 +500,14 @@ def show_csi(library):
                     f"{held['kickoff']}. Le grafiche restano sulla partita appena giocata per il Full Time"
                     + (f" fino al {until.strftime('%d/%m')}, poi passano da sole alla prossima." if until else '.'))
             st.button('Passa ora alla prossima partita', key='csi_move_on', on_click=_move_on, width='stretch')
+        other = sync.get('other')
+        if other and not held:
+            mine = sanitize_match(st.session_state.get('shared_match'))
+            st.info(f"**Le grafiche sono sulla partita scritta a mano** (vs {mine['opponent'].title()}, {mine['date']}). "
+                    f"Sul sito la prossima di campionato è vs {other['opponent'].title()}, {other['date']} alle "
+                    f"{other['kickoff']}.")
+            st.button('Torna alla partita del campionato', key='csi_back_league', on_click=_move_on, type='primary',
+                      width='stretch')
         a, b = st.columns(2)
         a.button('↻ Aggiorna ora', key='csi_refresh', on_click=_refresh, type='primary', width='stretch')
         b.link_button('Apri il girone sul sito', csi_brescia.page_url(), width='stretch')
