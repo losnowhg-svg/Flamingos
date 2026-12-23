@@ -247,7 +247,8 @@ def _department_names(library):
 
 
 def show_sequence(root: Path, library):
-    st.subheader('SEQUENZA VIDEO')
+    import app_shell
+    app_shell.page_title('SEQUENZA VIDEO')
     st.caption('Le grafiche una dopo l\'altra, unite da transizioni retrò: cambio canale, glitch, VHS, pixel, '
                'cerchio, blocchi, tendina, più quelle ✨ a tema (spogliatoio, cronometro, calendario, figurine...). '
                'Ci sono anche Pagelle, Figurina MVP, Album, Risultati e la presentazione per reparto. '
@@ -398,7 +399,8 @@ def show_kit(root: Path, library):
     st.subheader('KIT PARTITA')
     st.caption('Tutte le grafiche della settimana in un file ZIP, pronte da pubblicare. Usano i dati della Partita della settimana e le modifiche fatte negli editor.')
     a, b = st.columns([2, 1])
-    chosen = a.multiselect('Grafiche', list(CRT_TEMPLATES), default=['Matchday Screen', 'Convocati', 'Classifica'], key='kit_items')
+    chosen = a.multiselect('Grafiche', ['Locandina', *CRT_TEMPLATES],
+                           default=['Matchday Screen', 'Convocati', 'Classifica'], key='kit_items')
     format = b.selectbox('Formato post', FORMATS, index=1, key='kit_format')
     if st.button('Crea kit ZIP', key='kit_build', width='stretch', disabled=not chosen):
         progress = st.progress(0, text='Creo le grafiche...')
@@ -406,6 +408,14 @@ def show_kit(root: Path, library):
         try:
             with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
                 for i, template in enumerate(chosen):
+                    if template == 'Locandina':                      # 4.0: the poster, story and post
+                        import poster_renderer, poster_ui
+                        for kind in poster_renderer.FORMATS:
+                            poster = poster_ui.week_config(kind)
+                            crest = poster_ui.crest_bytes(library) if poster['boss'] == 'stemma' else None
+                            archive.writestr(f'{i+1:02d}_'+poster_ui.file_name(poster, 'jpg'),
+                                             poster_renderer.export(poster, crest, 'jpg'))
+                        continue
                     config, home, away, font_bytes = resolve_assets(root, template, current_config(template), library['assets'])
                     data = MODULES[template].png_bytes(config, home, away, font_bytes, format, 2, 2)
                     archive.writestr(f'{i+1:02d}_flamingos_{SLUGS[template]}.png', data)

@@ -47,7 +47,7 @@ import app_shell
 app_shell.style()                        # 3.23: app style (fonts, cards, bottom bar on the phone)
 with st.container(key='app_head'):
     st.title('FLAMINGOS STUDIO')
-    st.caption('3.26 / pagelle, figurine, classifica e partita a mano più precise')
+    st.caption('4.0 / la Home con le grafiche vere, stile dalle miniature, locandine della sfida')
 
 from library import show_library
 from studio_ui import show_studio
@@ -55,19 +55,20 @@ from sequence_ui import show_sequence, apply_match_everywhere
 from week_ui import show_week, restore_week, auto_update
 from classifica_data import QUERY_KEY
 
-PAGES = {
-    'Settimana':'🏠  La tua settimana',
-    'Matchday Screen':'Matchday - prima della partita',
-    'Convocati':'Convocati - la rosa',
-    'Full Time':'Full Time - il risultato',
-    'Classifica':'Classifica - il girone',
-    'Calendario':'Calendario - il mese',
-    'Figurine':'🃏  Figurine e pagelle',
-    'Risultati':'📋  Risultati della giornata',
-    'Sequenza video':'🎬  Video con transizioni',
-    'Didascalie':'✍️  Didascalie',
-    'Wrapped':'🎁  Flamingos Wrapped',
-    'Instagram':'📱  Squadra e copertine',
+PAGES = {                                # 4.0: in the order they are really used
+    'Settimana':':material/home:  La tua settimana',
+    'Matchday Screen':':material/campaign:  Matchday',
+    'Locandina':':material/swords:  Locandina della sfida',
+    'Convocati':':material/groups:  Convocati',
+    'Full Time':':material/timer:  Full Time',
+    'Classifica':':material/trophy:  Classifica',
+    'Sequenza video':':material/movie:  Video con transizioni',
+    'Risultati':':material/scoreboard:  Risultati della giornata',
+    'Calendario':':material/calendar_month:  Calendario del mese',
+    'Didascalie':':material/edit_note:  Didascalie',
+    'Wrapped':':material/redeem:  Flamingos Wrapped',
+    'Figurine':':material/style:  Figurine e pagelle',
+    'Instagram':':material/photo_camera:  Squadra e copertine',
 }
 
 # 3.14: the last work saved by anyone (private repo in the secrets), before the menu.
@@ -88,7 +89,7 @@ with st.sidebar:
     template = st.radio('Vai a',list(PAGES),format_func=PAGES.get,key='studio_template',
                         on_change=lambda: st.session_state.update(phone_more=False))
     shared_ui.sidebar()
-# 3.23: on a phone the menu is a bar at the bottom (Home, Matchday, Full Time, Classifica, Altro).
+# 3.23: on a phone the menu is a bar at the bottom (Home, Matchday, Convocati, Full Time, Altro).
 app_shell.bottom_nav(template)
 
 perf.mark('condiviso+menu')
@@ -130,6 +131,9 @@ try:                                     # 3.18: a page error shows a short mess
     elif template == 'Figurine':
         from figurine_ui import show_figurine
         show_figurine(root,library)
+    elif template == 'Locandina':
+        from poster_ui import show_poster
+        show_poster(root,library)
     elif template == 'Risultati':
         from results_ui import show_results
         show_results(root,library)

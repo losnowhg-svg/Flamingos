@@ -49,7 +49,8 @@ def _parse(rows):
 
 
 def show_wrapped(root: Path, library):
-    st.subheader('🎁 FLAMINGOS WRAPPED')
+    import app_shell
+    app_shell.page_title('FLAMINGOS WRAPPED')
     st.caption('La stagione (o un mese) raccontata in slide retrò: partite, gol, la vittoria più bella, la serie, '
                'casa e trasferta, i bomber, la classifica. Stile, tema e formato vengono dall\'editor Classifica.')
     match = sanitize_match(st.session_state.get('shared_match'))

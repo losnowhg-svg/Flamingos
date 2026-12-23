@@ -117,7 +117,8 @@ def _context(match, fulltime, squad):
 # --- Page ------------------------------------------------------------------------------------------
 
 def show_figurine(root, library):
-    st.subheader('🃏 FIGURINE E PAGELLE')
+    import app_shell
+    app_shell.page_title('FIGURINE E PAGELLE')
     st.caption('Le pagelle della partita, le figurine olografiche dei Flamingos (il migliore in campo esce da una '
                'bustina, in video) e l\'album della stagione, che diventa più raro a ogni MVP.')
     match = sanitize_match(st.session_state.get('shared_match'))

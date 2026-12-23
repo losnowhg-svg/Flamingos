@@ -61,7 +61,7 @@ class Pieces(unittest.TestCase):
         self.assertEqual(sh.tile_status('Matchday Screen', ['orario'], MATCH, TODAY)[0], 'DA FARE')
 
     def test_bar(self):
-        self.assertEqual([label for _, label, _ in sh.NAV], ['Home', 'Matchday', 'Full Time', 'Classifica'])
+        self.assertEqual([label for _, label, _ in sh.NAV], ['Home', 'Matchday', 'Convocati', 'Full Time'])
 
     def test_every_tile_is_a_page(self):
         text = (ROOT/'app.py').read_text()

@@ -39,7 +39,8 @@ def quick(context, n=3, seed=0, library=None):
 
 
 def show_captions(library):
-    st.subheader('✍️ DIDASCALIE')
+    import app_shell
+    app_shell.page_title('DIDASCALIE')
     st.caption('Centinaia di didascalie dai dati della settimana: scegli la grafica, il tono e quante ne vuoi. '
                'Tocca l\'icona in alto a destra di un riquadro per copiarla.')
     state = st.session_state.setdefault('captions', {'seed': 0, 'favs': []})
