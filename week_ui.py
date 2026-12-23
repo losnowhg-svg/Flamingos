@@ -112,11 +112,15 @@ def _set_calendar(models, revisions, fixtures, label):
     st.session_state.pop('png_Calendario', None)
 
 
+def _head_to_head(models):
+    return (models.get('Classifica') or {}).get('head_to_head', True) is not False
+
+
 def _climb(models, revisions, page, sync, force):
     """3.21: our place before the latest round, from the results: the Classifica shows the move by itself."""
     import standings_history as sh
     ours = sanitize_match(st.session_state.get('shared_match'))['our_name']
-    history = sh.positions(page['matches'], page['standings'], ours)
+    history = sh.positions(page['matches'], page['standings'], ours, _head_to_head(models))
     st.session_state['season_positions'] = history
     if not history:
         return
@@ -169,6 +173,9 @@ def apply_page(page, sync, force=False, today=None):
         for template in ('Matchday Screen', 'Full Time'):
             if template in models:                           # a new word on the site: read it again
                 models[template] = dict(models[template], opponent_colors_for='')
+    if _head_to_head(models):                            # 4.0: level on points, the matches between them decide
+        import standings_history as sh
+        page = dict(page, standings=sh.head_to_head(page['standings'], page['matches']))
     rows_sig = cs.signature(page['standings'])
     new_table = bool(force is True or rows_sig != sync.get('standings'))   # 3.26: not when only moving on
     if new_table:
@@ -445,22 +452,36 @@ def data_status(template, config):
     return todo
 
 
-def thumbnail(root, template, library):
+def _thumbnail_parts(root, template, library):
     config, home, away, font_bytes = resolve_assets(root, template, current_config(template), library['assets'])
     signature = hashlib.sha256(json.dumps(config, sort_keys=True, default=str).encode()+(home or b'')+(away or b'')
-                               + (font_bytes or b'')).hexdigest()
-    cache = st.session_state.setdefault('thumbs', {})
-    if cache.get(template, {}).get('signature') != signature:
+                               + (font_bytes or b'')+template.encode()).hexdigest()
+    return config, home, away, font_bytes, signature
+
+
+def thumbnail_signature(root, template, library):
+    return _thumbnail_parts(root, template, library)[-1]
+
+
+def thumbnail(root, template, library, size=(300, 380)):
+    config, home, away, font_bytes, _ = _thumbnail_parts(root, template, library)
+    if template == 'Classifica':
+        import io
+        from PIL import Image
+        import special_ui
+        if special_ui.active(config):                      # 4.0: Camino or Condominio, as it will be published
+            image = Image.open(io.BytesIO(special_ui.jpeg(config, home, 'Post 4:5')))
+            image.thumbnail(size)
+            return image
+    if template == 'Starting 7':
+        image = r.compose(r.scene(config, home, font_bytes, 1), animated=False)
+    else:
         module = MODULES[template]
-        if template == 'Starting 7':
-            image = r.compose(r.scene(config, home, font_bytes, 1), animated=False)
-        else:
-            prepared = module.scene(config, home, away, font_bytes, 1)
-            prepared[0].info['format'] = 'Post 4:5'   # frames sit on the edges of this thumbnail
-            image = output_image(module.compose(prepared, animated=False), 'Post 4:5', 1)
-        image.thumbnail((300, 380))
-        cache[template] = {'signature': signature, 'image': image}
-    return cache[template]['image']
+        prepared = module.scene(config, home, away, font_bytes, 1)
+        prepared[0].info['format'] = 'Post 4:5'   # frames sit on the edges of this thumbnail
+        image = output_image(module.compose(prepared, animated=False), 'Post 4:5', 1)
+    image.thumbnail(size)
+    return image
 
 
 # --- Page --------------------------------------------------------------------
@@ -733,29 +754,6 @@ def show_avatar_maker(players):
                                 'nella pagina Instagram.')
 
 
-def show_graphics(root, library):
-    st.markdown('#### ④ Le grafiche della settimana')
-    ready = sum(1 for template, _, _ in STEPS if not data_status(template, current_config(template)))
-    st.progress(ready/len(STEPS), text=f'{ready} su {len(STEPS)} pronte')
-    st.caption('Tocca **Apri** per modificare. In giallo quello che sembra ancora un dato di esempio.')
-    for row in (STEPS[:3], STEPS[3:]):
-        columns = st.columns(3)
-        for column, (template, title, subtitle) in zip(columns, row):
-            with column, st.container(border=True):
-                config = current_config(template)
-                todo = data_status(template, config)
-                st.markdown(f'**{title}** · {subtitle}')
-                try:
-                    st.image(thumbnail(root, template, library), width='stretch')
-                except Exception as exc:  # a broken asset must not hide the whole page
-                    st.caption(f'Anteprima non disponibile: {exc}')
-                if todo:
-                    st.warning('Da completare: '+', '.join(todo), icon='✏️')
-                else:
-                    st.success('Pronta', icon='✅')
-                st.button('Apri', key='open_'+template, on_click=go, args=(template,), width='stretch')
-
-
 @st.cache_data(show_spinner=False, max_entries=8)
 def _mini_card(spec_json, logo):
     import io
@@ -769,7 +767,7 @@ def _mini_card(spec_json, logo):
 def show_after_match(root, library):
     """⑤ After the match: the way into the ratings, the MVP card and the album."""
     import json
-    st.markdown('#### ⑤ Dopo la partita')
+    st.markdown('#### ④ Dopo la partita')
     players = squad(library) or [dict(p) for p in OFFICIAL_SQUAD]
     mvps = st.session_state.get('season_mvps') or []
     last = mvps[-1]['name'] if mvps else None
@@ -796,40 +794,38 @@ def show_after_match(root, library):
                       width='stretch')
 
 
-PHONE_PARTS = {'csi': '📡 Dati CSI', 'match': '⚽ Partita', 'squad': '👥 Rosa', 'graphics': '🖼️ Grafiche',
-               'after': '🏁 Dopo la partita', 'sponsor': '🤝 Sponsor', 'kit': '📦 Kit'}
+PHONE_PARTS = {'match': ':material/event: Partita', 'squad': ':material/groups: Rosa', 'csi': ':material/sync: Dati CSI',
+               'after': ':material/star: Dopo la partita', 'kit': ':material/inventory_2: Kit partita',
+               'sponsor': ':material/handshake: Sponsor'}
 
 
 def _phone_week(root, library):
     """3.24: on a phone the rest of the week opens one part at a time (building all of it at every tap was slow)."""
-    choice = st.pills('Sistema qui', list(PHONE_PARTS), format_func=PHONE_PARTS.get, key='week_part',
+    choice = st.pills('Cosa vuoi sistemare?', list(PHONE_PARTS), format_func=PHONE_PARTS.get, key='week_part',
                       label_visibility='visible')
     if not choice:
-        st.caption('Tocca una voce per aprirla: dati CSI, partita, rosa, anteprime delle grafiche, kit.')
         return
     {'csi': show_csi, 'match': show_match_form, 'squad': show_squad, 'sponsor': show_sponsor}.get(choice, lambda _: None)(library)
-    if choice == 'graphics':
-        with st.container(key='week_grid'):
-            show_graphics(root, library)
-    elif choice == 'after':
+    if choice == 'after':
         show_after_match(root, library)
     elif choice == 'kit':
         show_kit(root, library)
 
 
 def show_week(root: Path, library):
-    st.subheader('LA TUA SETTIMANA')
     import app_shell
-    app_shell.home_hero(root, library)     # 3.23: next match, this week's graphics, our place
+    app_shell.page_title('LA TUA SETTIMANA')
+    fill = app_shell.home_hero(root, library)     # 4.0: next match, this week's real graphics, our place
     fulltime = current_config('Full Time')
     line = countdown(sanitize_match(st.session_state.get('shared_match')), _now().date(),
                      (fulltime.get('home_score'), fulltime.get('away_score')))
-    if line:
+    if line and '📣' in line:                     # the card already says who, when and how many days
         st.info(line)
     if st.session_state.get('standings_message'):
         st.success(st.session_state.pop('standings_message'), icon='📡')
     if app_shell.is_phone():
         _phone_week(root, library)
+        fill()
         return
     left, right = st.columns(2, gap='large')
     with left:      # on a phone the columns stack: CSI, match, then the squad (done once) and sponsor
@@ -838,9 +834,7 @@ def show_week(root: Path, library):
     with right:
         show_squad(library)
         show_sponsor(library)
-    st.divider()
-    with st.container(key='week_grid'):
-        show_graphics(root, library)
     show_after_match(root, library)
     st.divider()
     show_kit(root, library)
+    fill()

@@ -49,7 +49,8 @@ def _parse(rows):
 
 
 def show_wrapped(root: Path, library):
-    st.subheader('🎁 FLAMINGOS WRAPPED')
+    import app_shell
+    app_shell.page_title('FLAMINGOS WRAPPED')
     st.caption('La stagione (o un mese) raccontata in slide retrò: partite, gol, la vittoria più bella, la serie, '
                'casa e trasferta, i bomber, la classifica. Stile, tema e formato vengono dall\'editor Classifica.')
     match = sanitize_match(st.session_state.get('shared_match'))
@@ -63,7 +64,10 @@ def show_wrapped(root: Path, library):
         from ui_utils import auto_table
 
         def store_games(records):
-            st.session_state['season_games'] = _parse(records)
+            import integration as ig
+            st.session_state['season_games'] = ig.corrections(
+                _parse(records), ss.our_games(st.session_state.get('csi_matches') or [], ours),
+                st.session_state.get('season_games') or [])
             save_week()
 
         rows, saved_now = auto_table('wrapped_games', _rows(games), store_games,

@@ -134,12 +134,52 @@ def unrecord(state, key):
 
 def merge_games(csi_games, typed):
     """Season games: the CSI ones plus the typed/recorded ones, the same match (same day, same opponent
-    even if spelled differently) only once; a typed game wins over the CSI one."""
+    even if spelled differently) only once; a typed game wins over the CSI one. A game that came from the
+    Full Time (4.0) gives way to the CSI once the site has it, so a correction on the site arrives."""
     out = [dict(g) for g in csi_games]
     for game in typed or []:
+        if game.get('source') == 'fulltime' and any(g['date'] == game['date'] and same_team(g['opp'], game['opp']) for g in csi_games):
+            continue
         out = [g for g in out if not (g['date'] == game['date'] and same_team(g['opp'], game['opp']))]
         out.append(dict(game))
     return sorted(out, key=lambda g: g['date'])
+
+
+def corrections(records, csi_games, stored):
+    """4.0: what to keep of the whole edited table: the games from the Full Time as they are, plus only the rows
+    that say something different from the automatic ones (before, one edit froze every CSI game)."""
+    recorded = [dict(g) for g in stored or [] if g.get('source') == 'fulltime']
+    auto = merge_games(csi_games, recorded)
+    fields = ('home', 'us', 'them')
+    typed = [dict(g) for g in records if not any(a['date'] == g['date'] and same_team(a['opp'], g['opp'])
+                                                 and all(a[k] == g[k] for k in fields) for a in auto)]
+    return sorted(recorded+typed, key=lambda g: g['date'])
+
+
+def last_played(fulltime, ledger, ours='FLAMINGOS', today=None):
+    """4.0: the Full Time to give the ratings to. Two days after the match the editor moves on to the next one:
+    until that is played this is the last recorded match, rebuilt from the season. Returns (config, moved back?)."""
+    result, _ = fulltime_result(fulltime, ours, today)
+    if worth_recording(result) or not ledger:
+        return fulltime, False
+    entry = max(ledger.values(), key=lambda e: e['game']['date'])
+    game = entry['game']
+    names, scores = (ours, game['opp']), (game['us'], game['them'])
+    if not game['home']:
+        names, scores = names[::-1], scores[::-1]
+    lines = '\n'.join(f'{n} x{g}' if g > 1 else n for n, g in entry['goals'].items())
+    return dict(fulltime, date=game['date'].strftime('%d/%m/%Y'), our_side='Casa' if game['home'] else 'Ospiti',
+                home_name=names[0], away_name=names[1], home_score=scores[0], away_score=scores[1],
+                home_scorers=lines if game['home'] else '', away_scorers='' if game['home'] else lines), True
+
+
+def match_of(fulltime, match, csi_games):
+    """The shared match with the date, opponent and round of this Full Time."""
+    date = parse_date(fulltime.get('date'))
+    opp = fulltime.get('away_name' if fulltime.get('our_side', 'Casa') == 'Casa' else 'home_name', '')
+    found = next((g for g in csi_games if g['date'] == date and same_team(g['opp'], opp)), None)
+    return dict(match, opponent=opp, date=fulltime.get('date', ''), our_side=fulltime.get('our_side', 'Casa'),
+                round=(found or {}).get('round') or 0)
 
 
 # --- 2. Full Time -> Risultati della giornata -------------------------------------------------------

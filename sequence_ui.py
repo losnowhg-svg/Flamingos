@@ -87,8 +87,11 @@ def apply_match_everywhere(match):
     models = st.session_state.setdefault('studio_models', {})
     revisions = st.session_state.setdefault('studio_revisions', {})
     event = match_event(match)
+    import themes
     for template in DEFAULTS:
         models[template] = apply_match(template, current_config(template), match, event)
+        if themes.expired(models[template].get('theme'), match['date']):     # 4.0: no Christmas on a match in January
+            models[template]['theme'] = 'auto'
         revisions[template] = revisions.get(template, 0)+1
         st.session_state.pop('png_'+template, None)
     if st.session_state.get('csi_matches'):                 # 3.26: the round the table is after, not our next one
@@ -108,6 +111,18 @@ def season_games():
     ours = sanitize_match(st.session_state.get('shared_match'))['our_name']
     return ig.merge_games(season_stats.our_games(st.session_state.get('csi_matches') or [], ours),
                           st.session_state.get('season_games') or [])
+
+
+def rated_match():
+    """4.0: (match, Full Time config, moved back?) of the match to rate: this one once played, else the last played."""
+    import integration as ig
+    import season_stats
+    match = sanitize_match(st.session_state.get('shared_match'))
+    ours = match['our_name']
+    fulltime, back = ig.last_played(current_config('Full Time'), st.session_state.get(ig.LEDGER) or {}, ours)
+    if back:
+        match = ig.match_of(fulltime, match, season_stats.our_games(st.session_state.get('csi_matches') or [], ours))
+    return match, fulltime, back
 
 
 def refresh_opponent_colors():
@@ -155,8 +170,7 @@ def _figurine_scene(root, template, library, preset_override, scale):
     import figurine_scenes
     import figurine_style
     import figurine_data as fd
-    match = sanitize_match(st.session_state.get('shared_match'))
-    fulltime = current_config('Full Time')
+    match, fulltime, _ = rated_match()
     squad = st.session_state.get('squad') or library.get('squad') or []
     if not squad:
         from team_looks import OFFICIAL_SQUAD
@@ -247,7 +261,8 @@ def _department_names(library):
 
 
 def show_sequence(root: Path, library):
-    st.subheader('SEQUENZA VIDEO')
+    import app_shell
+    app_shell.page_title('SEQUENZA VIDEO')
     st.caption('Le grafiche una dopo l\'altra, unite da transizioni retrò: cambio canale, glitch, VHS, pixel, '
                'cerchio, blocchi, tendina, più quelle ✨ a tema (spogliatoio, cronometro, calendario, figurine...). '
                'Ci sono anche Pagelle, Figurina MVP, Album, Risultati e la presentazione per reparto. '
@@ -398,7 +413,8 @@ def show_kit(root: Path, library):
     st.subheader('KIT PARTITA')
     st.caption('Tutte le grafiche della settimana in un file ZIP, pronte da pubblicare. Usano i dati della Partita della settimana e le modifiche fatte negli editor.')
     a, b = st.columns([2, 1])
-    chosen = a.multiselect('Grafiche', list(CRT_TEMPLATES), default=['Matchday Screen', 'Convocati', 'Classifica'], key='kit_items')
+    chosen = a.multiselect('Grafiche', ['Locandina', *CRT_TEMPLATES],
+                           default=['Matchday Screen', 'Convocati', 'Classifica'], key='kit_items')
     format = b.selectbox('Formato post', FORMATS, index=1, key='kit_format')
     if st.button('Crea kit ZIP', key='kit_build', width='stretch', disabled=not chosen):
         progress = st.progress(0, text='Creo le grafiche...')
@@ -406,6 +422,14 @@ def show_kit(root: Path, library):
         try:
             with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
                 for i, template in enumerate(chosen):
+                    if template == 'Locandina':                      # 4.0: the poster, story and post
+                        import poster_renderer, poster_ui
+                        for kind in poster_renderer.FORMATS:
+                            poster = poster_ui.week_config(kind)
+                            crest = poster_ui.crest_bytes(library) if poster['boss'] == 'stemma' else None
+                            archive.writestr(f'{i+1:02d}_'+poster_ui.file_name(poster, 'jpg'),
+                                             poster_renderer.export(poster, crest, 'jpg'))
+                        continue
                     config, home, away, font_bytes = resolve_assets(root, template, current_config(template), library['assets'])
                     data = MODULES[template].png_bytes(config, home, away, font_bytes, format, 2, 2)
                     archive.writestr(f'{i+1:02d}_flamingos_{SLUGS[template]}.png', data)

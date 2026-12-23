@@ -13,8 +13,7 @@ import card_video
 import cards
 import figurine_data as fd
 import pagelle
-from sequence_ui import current_config, season_games
-from studio_state import sanitize_match
+from sequence_ui import current_config, rated_match, season_games
 from ui_utils import progress_with_eta
 
 FORMATS = ('Story 9:16', 'Post 4:5', 'Post 1:1')
@@ -116,12 +115,26 @@ def _context(match, fulltime, squad):
 
 # --- Page ------------------------------------------------------------------------------------------
 
+SECTION = 'figurine_section'
+SECTIONS = {'pagelle': ':material/edit_note: Pagelle', 'figurina': ':material/style: Figurina', 'album': ':material/menu_book: Album'}
+KEPT = ('pagelle_mvp', 'pagelle_format', 'figurina_pick', 'figurina_ed', 'figurina_rarity', 'figurina_vote_pick', 'figurina_format',
+        'album_staff', 'album_format')
+
+
+def _to_card(name, vote):
+    """From the ratings to the MVP's card, already filled in."""
+    st.session_state.update({'figurina_player': name, 'figurina_edition': 'mvp', 'figurina_vote': vote,
+                             'figurina_from_pagelle': True, SECTION: 'figurina'})
+
+
 def show_figurine(root, library):
-    st.subheader('🃏 FIGURINE E PAGELLE')
+    import app_shell
+    app_shell.page_title('FIGURINE E PAGELLE')
     st.caption('Le pagelle della partita, le figurine olografiche dei Flamingos (il migliore in campo esce da una '
                'bustina, in video) e l\'album della stagione, che diventa più raro a ogni MVP.')
-    match = sanitize_match(st.session_state.get('shared_match'))
-    fulltime = current_config('Full Time')
+    match, fulltime, back = rated_match()
+    if back:
+        st.info(f"Si parla dell'ultima partita giocata: **{fd.score_line(fulltime)}** del {fulltime['date']}.", icon=':material/history:')
     squad, official = _squad(library)
     if official:
         st.caption('Uso la rosa ufficiale 2026/27 con i suoi sprite: per personalizzarla salvala nella Settimana.')
@@ -135,12 +148,19 @@ def show_figurine(root, library):
                                'oppure la notte synthwave delle figurine. La carta resta la stessa.')
     ctx['style'] = fs.key_for(choice, fulltime)
     st.session_state['figurine_style_key'] = ctx['style']
-    t_pag, t_card, t_album = st.tabs(['📝 Pagelle', '🃏 Figurina', '📒 Album'])
-    with t_pag:
+    # 4.0: only the chosen section is built (the three tabs were built all together at every tap)
+    for name in KEPT:                                  # Streamlit forgets the widgets that are not on the page
+        if name in st.session_state:
+            st.session_state[name] = st.session_state[name]
+    if st.session_state.get(SECTION) not in SECTIONS:
+        st.session_state[SECTION] = 'pagelle'
+    part = st.segmented_control('Sezione', list(SECTIONS), format_func=SECTIONS.get, key=SECTION,
+                                label_visibility='collapsed') or 'pagelle'
+    if part == 'pagelle':
         _pagelle_tab(match, fulltime, squad, logo, ctx)
-    with t_card:
+    elif part == 'figurina':
         _card_tab(match, fulltime, squad, logo, ctx)
-    with t_album:
+    else:
         _album_tab(squad, logo, ctx)
 
 
@@ -234,18 +254,11 @@ def _pagelle_tab(match, fulltime, squad, logo, ctx):
             best_row = next(r for r in voted if r['name'] == mvp)
             st.markdown(f"**MVP: {mvp} {cards.vote_text(best_row['vote'])}**")
             a, b = st.columns(2)
-            if a.button('🃏 Prepara la sua figurina', width='stretch', key='pagelle_to_card',
-                        help='La trovi nella scheda Figurina, già compilata.'):
-                st.session_state['figurina_player'] = mvp
-                st.session_state['figurina_edition'] = 'mvp'
-                st.session_state['figurina_vote'] = cards.vote_text(best_row['vote'])
-                st.session_state['figurina_from_pagelle'] = True
-                st.rerun()
+            a.button('🃏 Prepara la sua figurina', width='stretch', key='pagelle_to_card', on_click=_to_card,
+                     args=(mvp, cards.vote_text(best_row['vote'])), help='Apre la Figurina, già compilata.')
             if b.button('⭐ Segna nella collezione', width='stretch', key='pagelle_collect',
                         help='Conta per l\'album: 1 MVP rara, 2 epica, 3 o più leggendaria. Salvato nel browser.'):
                 _collect(mvp, best_row['vote'], match, fulltime)
-            if st.session_state.get('figurina_from_pagelle'):
-                st.success('Figurina pronta: apri la scheda 🃏 Figurina qui sopra.')
 
 
 def _collect(name, vote, match, fulltime):

@@ -11,5 +11,9 @@ textColor = "#F4EDF5"
 [client]
 toolbarMode = "minimal"
 
+# 4.0: the pictures of the style gallery (static/stile), kept by the browser.
+[server]
+enableStaticServing = true
+
 [browser]
 gatherUsageStats = false

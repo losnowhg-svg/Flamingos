@@ -43,7 +43,8 @@ def team_photo_png(squad, preset_id='crt', logo=None, size='Post 4:5', pose_mode
 
 
 def show_instagram(root, library):
-    st.subheader('📱 SQUADRA E COPERTINE')
+    import app_shell
+    app_shell.page_title('SQUADRA E COPERTINE')
     st.caption('La foto di squadra pixel e le copertine delle storie in evidenza (restano dentro il cerchio che mostra '
                'Instagram).')
     team, covers = st.tabs(['👾 Foto di squadra', '⭕ Copertine in evidenza'])

@@ -54,7 +54,7 @@ STYLE_MIX = {'atmosphere': atmospheres.ATMOSPHERES, 'decor': atmospheres.DETAILS
              'title_fx': title_fx.EFFECTS, 'frame_style': frames.FRAMES, 'texture_fx': frames.TEXTURES}
 
 
-SECTIONS = {'content': '✏️ Contenuti', 'style': '🎨 Stile', 'export': '📤 Esporta'}
+SECTIONS = {'content': ':material/edit: Contenuti', 'style': ':material/palette: Stile', 'export': ':material/ios_share: Esporta'}
 KINDS = {'Matchday Screen': 'matchday', 'Full Time': 'fulltime', 'Convocati': 'convocati', 'Classifica': 'classifica',
          'Calendario': 'calendario'}
 
@@ -141,6 +141,15 @@ def _open_captions(template):
     st.session_state['studio_template'] = 'Didascalie'
 
 
+def _sorted(config, count):
+    """The first `count` rows by points, with the head-to-head if it is on, else goal difference."""
+    rows = sort_rows(config['standings'][:count])
+    if config.get('head_to_head', True):
+        import standings_history as sh
+        rows = sh.head_to_head(rows, st.session_state.get('csi_matches') or [])
+    return rows
+
+
 def show_studio(root: Path, template: str, library: dict):
     is_match = template == 'Matchday Screen'
     is_full = template == 'Full Time'
@@ -215,8 +224,8 @@ def show_studio(root: Path, template: str, library: dict):
         config[name] = st.selectbox(label, options, index=index, format_func=format_func, key=key(name), **kw)
         return config[name]
 
-    def check(name, label):
-        config[name] = st.checkbox(label, value=bool(config[name]), key=key(name))
+    def check(name, label, **kw):
+        config[name] = st.checkbox(label, value=bool(config[name]), key=key(name), **kw)
         return config[name]
 
     def color(name, label): config[name] = st.color_picker(label, config[name], key=key(name))
@@ -477,7 +486,7 @@ def show_studio(root: Path, template: str, library: dict):
                                 pass
                         config['standings'][i] = clean
                     if st.button('Ordina per punti', key=key('sort')):
-                        load_rows(sort_rows(config['standings'][:count]), 'Classifica riordinata.')
+                        load_rows(_sorted(config, count), 'Classifica riordinata.')
                 active = k.active_rows(config)
                 wrong = [x['team'] for x in active if x['v']+x['n']+x['p'] != x['g']]
                 if wrong: st.warning('V + N + P non torna con le giocate per: '+', '.join(wrong[:4])+'.')
@@ -501,6 +510,11 @@ def show_studio(root: Path, template: str, library: dict):
                     change = config['prev_pos']-ours_now
                     st.caption(f"Nel video: dal {config['prev_pos']}° al {ours_now}° "
                                + ('(▲ %d, verde)' % change if change > 0 else '(▼ %d, rosso)' % -change if change < 0 else '(=, giallo)'))
+                before = config['head_to_head']
+                if check('head_to_head', 'A pari punti contano gli scontri diretti',
+                         help='Come nel regolamento: tra squadre a pari punti decidono le partite giocate tra loro, '
+                              'poi la differenza reti. Vale anche per la nostra posizione nella Home.') != before:
+                    load_rows(_sorted(config, config['team_count']), 'Classifica riordinata.')
                 if check('show_zones', 'Colora promozione e spareggio'):
                     a, b = st.columns(2)
                     with a: number('promo_count', 'Posti promozione', 0, 8)
@@ -596,28 +610,42 @@ def show_studio(root: Path, template: str, library: dict):
                 logos_block()
 
     # ================================================================ STILE
-    if part == 'style':
+    if is_table and part == 'style':
+        import classifica_special
+        import gallery
+        with controls:
+            section('Aspetto', 'Camino e Condominio si riempiono da soli e cambiano con la stagione.')
+            tapped = gallery.picker('classifica_special', list(classifica_special.STYLES), config['special'],
+                                    classifica_special.STYLES, 'special')
+            config['special'] = tapped or config['special']
+    special = is_table and config['special'] != 'schermo'       # no preset, font or layers there
+    if part == 'style' and not special:
         with controls:
             if is_crt:
-                section('Preset')
-                a, b = st.columns([3, 1])
+                import gallery
+                slug = SLUGS[template]
+
+                def strip(field, options, group, own=False):
+                    """4.0: a strip of pictures for one style field."""
+                    tapped = gallery.picker(f'{slug}_{group}', list(options), config[field], options, group,
+                                            template if own else None)
+                    if tapped:
+                        config[field] = tapped
+
+                section('Preset', 'Tocca una grafica: cambia il mondo intorno allo schermo, i tuoi dati restano.')
                 per_round = config['rotation_mode'] == 'Per giornata'
-                with a:
-                    if per_round:
-                        target = preset_for_round(config['season_round'])
-                        st.selectbox('Preset', [target], format_func=lambda x: PRESETS[x]['name'], disabled=True, key=key('preset_locked'))
-                    else:
-                        target = st.selectbox('Preset', PRESET_IDS, index=PRESET_IDS.index(config['preset_id']),
-                                              format_func=lambda x: PRESETS[x]['name'], key=key('preset_picker'))
-                with b:
-                    st.write('')
-                    if st.button('Prossimo ▶', key=key('next_preset'), width='stretch'):
-                        nxt = PRESET_IDS[(PRESET_IDS.index(config['preset_id'])+1) % len(PRESET_IDS)]
-                        updated = apply_preset(config, nxt); updated['rotation_mode'] = 'Manuale'
-                        restart(updated)
-                if target != config['preset_id']:
-                    restart(apply_preset(config, target))
-                st.caption(PRESETS[config['preset_id']]['description'])
+                if per_round:
+                    target = preset_for_round(config['season_round'])
+                    if target != config['preset_id']:
+                        restart(apply_preset(config, target))
+                    st.caption(f"Questa giornata: **{gallery.short(target, PRESETS[target]['name'])}**. "
+                               'Per sceglierlo tu spegni il cambio automatico.')
+                else:
+                    target = gallery.picker(slug+'_preset', list(PRESET_IDS), config['preset_id'],
+                                            lambda x: PRESETS[x]['name'], 'preset', template)
+                    if target:
+                        restart(apply_preset(config, target))
+                    st.caption(PRESETS[config['preset_id']]['description'])
                 rotate = st.toggle('Cambia preset da solo a ogni giornata', value=per_round, key=key('rotation'))
                 if rotate != per_round:
                     updated = copy.deepcopy(config); updated['rotation_mode'] = 'Per giornata' if rotate else 'Manuale'
@@ -628,14 +656,14 @@ def show_studio(root: Path, template: str, library: dict):
                     number('season_round', 'Giornata', 1, 80)
                 a, b = st.columns(2)
                 with a:
-                    if st.button('Usa il font del preset', key=key('preset_font'), width='stretch'):
+                    if st.button('Mischia lo stile', icon=':material/casino:', key=key('shuffle_style'), width='stretch',
+                                 help='Una combinazione nuova di atmosfera, dettagli, riquadri, titolo, cornice e texture. '
+                                      'Il preset e i colori restano.'):
+                        restart(shuffled_style(config, uuid.uuid4().int))
+                with b:
+                    if st.button('Usa il font del preset', icon=':material/match_case:', key=key('preset_font'), width='stretch'):
                         updated = copy.deepcopy(config); updated['font_choice'] = PRESETS[config['preset_id']]['font']
                         restart(updated)
-                catalog = root/'assets'/'preset_catalog.jpg'
-                # 3.24: the 2 MB catalogue only when asked (inside an expander it was downloaded at every tap)
-                if catalog.exists() and st.toggle(f'Guarda tutti i {len(PRESET_IDS)} preset', key=key('catalog')):
-                    import app_shell
-                    st.image(app_shell.preview(catalog.read_bytes(), 1000), width='stretch')
                 import layouts
                 if len(layouts.options(template)) > 1:
                     st.divider()
@@ -644,11 +672,11 @@ def show_studio(root: Path, template: str, library: dict):
                     ids = layouts.options(template)
                     per_round_layout = bool(config.get('layout_rotation'))
                     current_layout = layouts.current(template, config)
-                    chosen_layout = st.radio('Impaginazione', ids, index=ids.index(current_layout), horizontal=True,
-                                             format_func=lambda x: layouts.label(template, x), key=key('layout'),
-                                             disabled=per_round_layout, label_visibility='collapsed')
-                    if chosen_layout != current_layout:
-                        restart(layouts.apply(template, config, chosen_layout))
+                    if not per_round_layout:
+                        chosen_layout = gallery.picker(slug+'_layout', list(ids), current_layout,
+                                                       lambda x: layouts.label(template, x), 'layout', template)
+                        if chosen_layout:
+                            restart(layouts.apply(template, config, chosen_layout))
                     st.caption(layouts.LAYOUTS[template][current_layout]['description'])
                     rotate_layout = st.toggle('Cambia impaginazione da sola a ogni giornata', value=per_round_layout,
                                               key=key('layout_rotation'))
@@ -660,33 +688,32 @@ def show_studio(root: Path, template: str, library: dict):
                 st.divider()
                 section('Atmosfera e dettagli', 'Lo stesso preset di giorno, al tramonto, di notte o sotto i neon, '
                         'con stelle, coriandoli, adesivi o scritte intorno allo schermo (mai sopra i testi).')
-                a, b = st.columns(2)
-                with a: select('atmosphere', 'Atmosfera', atmospheres.ATMOSPHERES, atmospheres.ATMOSPHERES.get)
-                with b: select('decor', 'Dettagli', atmospheres.DETAILS, atmospheres.DETAILS.get)
+                strip('atmosphere', atmospheres.ATMOSPHERES, 'atmosphere')
+                strip('decor', atmospheres.DETAILS, 'decor')
                 if template in ('Matchday Screen', 'Convocati'):
                     import weather
                     forced = weather.atmosphere(config, KINDS[template])
                     if forced:
                         st.caption(f'🌦️ Questa settimana la luce la decide la partita ({forced}): '
                                    'per usare la tua spegni "Meteo e ora della partita" in Contenuti.')
-                section('Design', 'Riquadri, effetto del titolo, cornice e texture. "A rotazione" cambia da solo a ogni giornata.')
-                a, b = st.columns(2)
-                with a:
-                    select('panel_style', 'Riquadri', PANEL_STYLES, PANEL_STYLES.get)
-                    select('frame_style', 'Cornice', frames.FRAMES, frames.FRAMES.get)
-                with b:
-                    select('title_fx', 'Effetto del titolo', title_fx.EFFECTS, title_fx.EFFECTS.get)
-                    select('texture_fx', 'Texture', frames.TEXTURES, frames.TEXTURES.get)
-                if config.get('mockup') and config['frame_style'] != 'nessuna':
-                    st.caption('Con il televisore attivo cornice e texture non si vedono: la cornice e il televisore.')
-                if st.button('🎲 Mischia lo stile', key=key('shuffle_style'), width='stretch',
-                             help='Una combinazione nuova di atmosfera, dettagli, riquadri, titolo, cornice e texture. '
-                                  'Il preset e i colori restano.'):
-                    restart(shuffled_style(config, uuid.uuid4().int))
+                with st.expander('Ritocchi: titolo, riquadri, cornice, texture', icon=':material/tune:'):
+                    section('Effetto del titolo')
+                    strip('title_fx', title_fx.EFFECTS, 'title')
+                    section('Riquadri')
+                    strip('panel_style', PANEL_STYLES, 'panel')
+                    section('Cornice')
+                    strip('frame_style', frames.FRAMES, 'frame')
+                    section('Texture')
+                    strip('texture_fx', frames.TEXTURES, 'texture')
+                    if config.get('mockup') and config['frame_style'] != 'nessuna':
+                        st.caption('Con il televisore attivo cornice e texture non si vedono: la cornice e il televisore.')
                 st.divider()
                 section('Tema per eventi e stagioni', 'Derby, big match, ultima giornata, Halloween, Natale, Capodanno: '
                         'cambiano accenti e dettagli, la grafica resta Flamingos.')
-                chosen_theme = select('theme', 'Tema', themes.CHOICES, themes.label)
+                tapped = gallery.picker(slug+'_theme', list(themes.CHOICES), config['theme'], themes.label, 'theme')
+                if tapped:
+                    config['theme'] = tapped
+                chosen_theme = config['theme']
                 active_theme = themes.resolve(config)
                 st.caption(themes.why(config)+(' '+themes.THEMES[active_theme]['description'] if active_theme else ''))
                 if chosen_theme == 'auto' and not active_theme:
@@ -743,7 +770,7 @@ def show_studio(root: Path, template: str, library: dict):
                 st.caption('Se una riga non entra, la dimensione viene ridotta da sola.')
 
     # ======================================================== ESPORTA (setup)
-    if part == 'export':
+    if part == 'export' and not special:
         with controls:
             section('Formato')
             a, b = st.columns(2)
@@ -770,6 +797,13 @@ def show_studio(root: Path, template: str, library: dict):
     away_id = config.get('away_logo_id')
     away = default_logo if away_id == 'default' else assets[away_id]['bytes'] if away_id in assets else None
 
+    if special:                                                # 4.0: Camino, Condominio: no layers to drag, no video
+        import special_ui
+        try:
+            special_ui.show(config, home, mobile_slot, preview_column, controls, part == 'export')
+        except Exception as exc:
+            st.error(f'Impossibile creare la grafica: {exc}')
+        return
     try:
         # Same settings as the previous run (a tab click, an expander...): reuse scene and editor payload.
         preview_key = hashlib.sha256(json.dumps({k_: v for k_, v in config.items() if k_ not in VIDEO_ONLY}, sort_keys=True).encode()
@@ -795,17 +829,14 @@ def show_studio(root: Path, template: str, library: dict):
             if not small or small[0] != preview_key:
                 still = module.compose(prepared, 999, False) if is_crt else r.compose(prepared, animated=False)
                 image = r_output(still, config) if is_crt else still
-                image.thumbnail((480, 480))
-                from PIL import Image as _Image     # centred on a wide band: the phone shows it full width
-                band = _Image.new('RGB', (round(image.height*1.7), image.height), (16, 13, 22))
-                band.paste(image.convert('RGB'), ((band.width-image.width)//2, 0))
-                import io as _io                   # 3.24: a light JPEG (the phone downloads it at every change)
+                if image.width > 540:
+                    image.thumbnail((540, 960))
+                import io as _io                   # 4.0: the whole width of the phone (it shrinks while scrolling, CSS)
                 buffer = _io.BytesIO()
-                band.save(buffer, 'JPEG', quality=80, optimize=True)
+                image.convert('RGB').save(buffer, 'JPEG', quality=80, optimize=True)
                 small = (preview_key, buffer.getvalue())
                 st.session_state['mobile_png_'+template] = small
             st.image(small[1], width='stretch')
-            st.caption('Anteprima · le modifiche si vedono qui')
         # ------------------------------------------------------ PREVIEW
         with preview_column:
             zones = safezone.editor_zones(config['export_format']) if is_crt else None

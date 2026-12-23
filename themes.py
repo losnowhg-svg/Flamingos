@@ -80,6 +80,12 @@ def seasonal(date):
     return None
 
 
+def expired(choice, date):
+    """4.0: a season chosen by hand (Natale, Halloween, Capodanno) that does not fit the new match's date."""
+    date = parse_date(date)
+    return bool(date) and choice in ('halloween', 'natale', 'capodanno') and seasonal(date) != choice
+
+
 def resolve(config, today=None):
     """The theme actually drawn for this config, or None."""
     choice = config.get('theme', 'auto')

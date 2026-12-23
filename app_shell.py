@@ -1,7 +1,7 @@
 """3.23: the app as an app on the phone (style "sportiva + neon" from the mockup).
 
 - style():       fonts, cards, big buttons; on a phone the bottom bar and room for it.
-- bottom_nav():  Home, Matchday, Full Time, Classifica, Altro, always at the bottom of a phone screen.
+- bottom_nav():  Home, Matchday, Convocati, Full Time, Altro, always at the bottom of a phone screen.
 - show_more():   the "Altro" screen: every other section as a tile.
 - home_hero():   on top of "La tua settimana": the next match card, this week's four graphics, our place.
 
@@ -16,15 +16,17 @@ import io
 
 ACCENT = '#F268A8'
 CYAN, YELLOW, GREEN, RED = '#79DCF7', '#FFC963', '#5BE6A4', '#FF6B78'
+# 4.0: in the order the pages are really used (Matchday, Convocati and Full Time are most of the work).
 NAV = (('Settimana', 'Home', ':material/home:'), ('Matchday Screen', 'Matchday', ':material/campaign:'),
-       ('Full Time', 'Full Time', ':material/timer:'), ('Classifica', 'Classifica', ':material/trophy:'))
-TILES = (('Matchday Screen', 'Matchday', ':material/campaign:'), ('Convocati', 'Convocati', ':material/groups:'),
-         ('Full Time', 'Full Time', ':material/timer:'), ('Classifica', 'Classifica', ':material/trophy:'))
-MORE = (('Convocati', 'Convocati', ':material/groups:'), ('Calendario', 'Calendario', ':material/calendar_month:'),
-        ('Figurine', 'Figurine', ':material/style:'), ('Risultati', 'Risultati', ':material/scoreboard:'),
-        ('Sequenza video', 'Video', ':material/movie:'), ('Didascalie', 'Didascalie', ':material/edit_note:'),
-        ('Wrapped', 'Wrapped', ':material/redeem:'), ('Instagram', 'Squadra', ':material/photo_camera:'),
-        ('Settimana', 'Settimana', ':material/home:'))
+       ('Convocati', 'Convocati', ':material/groups:'), ('Full Time', 'Full Time', ':material/timer:'))
+TILES = (('Matchday Screen', 'Matchday', ':material/campaign:'), ('Locandina', 'Locandina', ':material/swords:'),
+         ('Convocati', 'Convocati', ':material/groups:'), ('Full Time', 'Full Time', ':material/timer:'),
+         ('Classifica', 'Classifica', ':material/trophy:'), ('Calendario', 'Calendario', ':material/calendar_month:'))
+MORE = (('Locandina', 'Locandina', ':material/swords:'), ('Classifica', 'Classifica', ':material/trophy:'),
+        ('Sequenza video', 'Video', ':material/movie:'), ('Risultati', 'Risultati', ':material/scoreboard:'),
+        ('Calendario', 'Calendario', ':material/calendar_month:'), ('Didascalie', 'Didascalie', ':material/edit_note:'),
+        ('Wrapped', 'Wrapped', ':material/redeem:'), ('Figurine', 'Figurine', ':material/style:'),
+        ('Instagram', 'Squadra', ':material/photo_camera:'))
 WEEKDAYS = ('Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom')
 MONTHS = ('gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre',
           'ottobre', 'novembre', 'dicembre')
@@ -87,7 +89,7 @@ def sparkline(history, width=150, height=44, accent=ACCENT):
 def _badge(name, logo, ours):
     if logo:
         src = 'data:image/png;base64,'+base64.b64encode(logo).decode()
-        inner = f'<img src="{src}" alt="" style="width:46px;height:46px;object-fit:contain">'
+        inner = f'<img src="{src}" alt="" style="width:60px;height:60px;object-fit:contain">'
     else:
         inner = html.escape(initials(name))
     border = ACCENT if ours else '#6b3a5c'
@@ -108,7 +110,11 @@ def form_html(form, opponent):
             f'{first}{place}</div>')
 
 
-def match_card(match, today, home_logo=None, away_logo=None, form=None, sky=''):
+def _tint(color, alpha):
+    return 'rgba(%d,%d,%d,%s)' % (*color, alpha)
+
+
+def match_card(match, today, home_logo=None, away_logo=None, form=None, sky='', theirs_color=None):
     """The 'prossima partita' card as HTML (names escaped). home/away follow our side."""
     ours, theirs = match.get('our_name', 'FLAMINGOS'), match.get('opponent', 'AVVERSARI')
     home_side = match.get('our_side', 'Casa') == 'Casa'
@@ -120,13 +126,17 @@ def match_card(match, today, home_logo=None, away_logo=None, form=None, sky=''):
     played = left_days.startswith('giocata')
     title = 'ULTIMA PARTITA' if played else 'PROSSIMA PARTITA'
     venue = html.escape(str(match.get('venue') or '').title())
-    return f'''<section class="fs-card">
+    pink, other = _tint((242, 60, 150), .42), _tint(theirs_color or (92, 84, 140), .5)     # 4.0: each side in its colour
+    sides = (pink, other) if home_side else (other, pink)
+    look = (f'background:radial-gradient(120% 90% at 0% 22%,{sides[0]} 0%,transparent 62%),'
+            f'radial-gradient(120% 90% at 100% 22%,{sides[1]} 0%,transparent 62%),#1a1220')
+    return f'''<section class="fs-card" style="{look}">
 <div class="fs-row"><span class="fs-kicker">{title}</span><span class="fs-chip">GIORNATA {int(match.get('round') or 0)}</span></div>
 <div class="fs-teams"><div class="fs-side">{left}</div>
-<div class="fs-vs"><span>VS</span><small>{'In casa' if home_side else 'Fuori casa'}</small></div>
+<div class="fs-vs"><span>VS</span><small>{'In casa' if home_side else 'Fuori casa'}</small>{f'<em>{html.escape(left_days.replace("giocata ", ""))}</em>' if left_days else ''}</div>
 <div class="fs-side">{right}</div></div>
-<div class="fs-info"><div>📅 {html.escape(day)}{meeting}</div><div class="fs-muted">📍 {venue}</div>{f'<div class="fs-muted">{html.escape(sky)}</div>' if sky and not played else ''}
-{f'<div class="fs-left">⏳ {html.escape(left_days)}</div>' if left_days else ''}</div>
+<div class="fs-info"><div class="fs-day">{html.escape(day)}{meeting}</div><div class="fs-muted">{venue}</div>{f'<div class="fs-muted">{html.escape(sky)}</div>' if sky and not played else ''}
+</div>
 {form_html(form, theirs)}
 </section>'''
 
@@ -151,11 +161,13 @@ CSS = '''<style class="fs-css">
 .fs-chip{font:700 11px Inter,sans-serif;color:#bca9c5;padding:4px 8px;border-radius:8px;background:#241a2c}
 .fs-teams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:6px}
 .fs-side{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
-.fs-badge{width:60px;height:60px;border-radius:18px;background:#241a2c;border:1.5px solid;display:flex;align-items:center;justify-content:center;font:800 15px Inter,sans-serif;color:#F268A8}
-.fs-team{font:700 13px Inter,sans-serif;text-align:center;line-height:1.2}
+.fs-badge{width:76px;height:76px;border-radius:22px;background:rgba(16,13,22,.62);border:1.5px solid;display:flex;align-items:center;justify-content:center;font:800 17px Inter,sans-serif;color:#F268A8}
+.fs-team{font:700 13.5px Inter,sans-serif;text-align:center;line-height:1.2}
 .fs-vs{display:flex;flex-direction:column;align-items:center;gap:2px}
 .fs-vs span{font-family:Silkscreen,monospace;font-size:22px;color:#FFC963}
-.fs-vs small{font:600 12px Inter,sans-serif;color:#bca9c5}
+.fs-vs small{font:600 12px Inter,sans-serif;color:#e4d6ea}
+.fs-vs em{font:700 11.5px Inter,sans-serif;color:#1a1220;background:#FFC963;border-radius:20px;padding:4px 10px;margin-top:4px;white-space:nowrap}
+.fs-day{font-size:15.5px;font-weight:700}
 .fs-info{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid #33243a;font:600 14px Inter,sans-serif}
 .fs-muted{color:#bca9c5;font-weight:500;font-size:13px}
 .fs-left{color:#FFC963;font-size:13px}
@@ -166,8 +178,21 @@ CSS = '''<style class="fs-css">
 .fs-place b{font-family:Silkscreen,monospace;font-size:26px;color:#FFC963;font-weight:400}
 .fs-place svg{margin-left:auto}
 .fs-dot{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:8px}
-.st-key-home_tiles .stButton button{min-height:78px;justify-content:flex-start;text-align:left;background:#19131f;border:1px solid #3c2d44}
-.st-key-home_tiles .stButton button p{font-size:14px}
+.fs-title{display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 2px;font:750 17px Inter,sans-serif}
+.fs-title span{font:600 13px Inter,sans-serif;color:#bca9c5}
+/* 4.0: the week's real graphics; the button lies over the whole poster */
+.st-key-posters [data-testid="stHorizontalBlock"]{gap:12px!important}
+[class*="st-key-poster_"]{position:relative;gap:0!important}
+[class*="st-key-poster_"] [data-testid="stImage"] img{width:100%!important;border-radius:14px;display:block;box-shadow:0 8px 24px rgba(0,0,0,.45);transition:transform .15s}
+[class*="st-key-poster_"]:hover [data-testid="stImage"] img{transform:translateY(-3px)}
+[class*="st-key-poster_"] .stButton,[class*="st-key-poster_"] [data-testid="stElementContainer"]:has(.stButton){position:absolute!important;inset:0;width:100%!important;height:100%!important;z-index:3;margin:0!important}
+[class*="st-key-poster_"] .stButton button{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+[class*="st-key-poster_"]:has(.stButton button:focus-visible){outline:3px solid #79DCF7;outline-offset:3px;border-radius:14px}
+.fs-cap{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 2px 10px;font:700 13.5px Inter,sans-serif}
+.fs-cap small{font:650 11.5px Inter,sans-serif;white-space:nowrap}
+.fs-wait{aspect-ratio:4/5;border-radius:14px;background:linear-gradient(110deg,#19131f 30%,#2a1f33 50%,#19131f 70%);background-size:220% 100%;animation:fs-wait 1.2s linear infinite}
+@keyframes fs-wait{to{background-position:-220% 0}}
+@media (prefers-reduced-motion:reduce){.fs-wait{animation:none}}
 .st-key-more_tiles .stButton button{min-height:88px;background:#19131f;border:1px solid #3c2d44}
 .st-key-bottom_nav{display:none}
 [data-testid="stElementContainer"]:has(style.fs-css){display:none}
@@ -189,8 +214,27 @@ CSS = '''<style class="fs-css">
  .st-key-more_tiles .stButton button span[data-testid="stIconMaterial"]{font-size:26px!important;color:#F268A8;margin:0!important}
  .st-key-app_head{display:none!important}
  .stApp h3{font-size:1.15rem!important;line-height:1.6!important}
- .st-key-home_tiles [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important}
- .st-key-home_tiles [data-testid="stColumn"]{min-width:0!important;width:50%!important;flex:1 1 0!important}
+ .st-key-posters [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important}
+ .st-key-posters [data-testid="stColumn"]{min-width:0!important;width:50%!important;flex:1 1 0!important}
+ /* 4.0: the page name sits in the top bar, like an app */
+ [data-testid="stHeader"]{height:3rem!important;min-height:3rem!important;background:#160f1c!important;border-bottom:1px solid #2e2236}
+ .block-container{padding-top:0!important}
+ .st-key-page_head{position:fixed!important;top:0;left:3.4rem;right:3.4rem;width:auto!important;height:3rem;z-index:999991;pointer-events:none;overflow:hidden}
+ .st-key-page_head *{margin:0!important;padding:0!important;gap:0!important}
+ .st-key-page_head .stButton,.st-key-page_head [data-testid="stCaptionContainer"],.st-key-page_head [data-testid="stHeaderActionElements"]{display:none!important}
+ .st-key-page_head h3{font-size:1rem!important;line-height:3rem!important;padding:0!important;margin:0!important;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ /* 4.0: the preview is as wide as the phone; where the browser can, it shrinks while the controls scroll under it */
+ div:has(> .st-key-mobile_preview){top:3rem!important;pointer-events:none;background:transparent!important}
+ .st-key-mobile_preview{padding:0!important;border:0!important;background:#100d16}
+ .st-key-mobile_preview [data-testid="stFullScreenFrame"]{display:flex!important;justify-content:center}
+ .st-key-mobile_preview img{max-height:36svh!important;height:36svh;border-radius:0!important}
+ @supports (animation-timeline:--fs-main){
+  [data-testid="stMain"]{scroll-timeline:--fs-main block}
+  .st-key-mobile_preview img{max-height:60svh!important;height:60svh;transform-origin:top center;animation:fs-shrink linear both;animation-timeline:--fs-main;animation-range:0px 33svh}
+  .st-key-mobile_preview{animation:fs-clip linear both;animation-timeline:--fs-main;animation-range:0px 33svh}
+  @keyframes fs-shrink{to{transform:scale(.45)}}
+  @keyframes fs-clip{from{clip-path:inset(0)}to{clip-path:inset(0 0 33svh 0)}}
+ }
  .st-key-more_tiles [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important}
  .st-key-more_tiles [data-testid="stColumn"]{min-width:0!important;width:33%!important;flex:1 1 0!important}
 }
@@ -282,7 +326,7 @@ def bottom_nav(template):
 def show_more():
     """The 'Altro' screen of the phone: every other section, then the shared work box."""
     import streamlit as st
-    st.subheader('ALTRO')
+    page_title('ALTRO')
     st.caption('Tutto il resto dello studio.')
     with st.container(key='more_tiles'):
         for start in range(0, len(MORE), 3):
@@ -318,12 +362,15 @@ def _logos(root, library):
             continue
         try:
             image = Image.open(io.BytesIO(data)).convert('RGBA')
-            image.thumbnail((96, 96))
+            image.thumbnail((400, 400))
             if min(image.getpixel((0, 0))[:3]) > 235:        # a JPG crest on white: the white goes
                 import numpy as np
                 pixels = np.array(image)
                 pixels[pixels[..., :3].min(axis=2) > 235, 3] = 0
                 image = Image.fromarray(pixels, 'RGBA')
+            box = image.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()   # no empty margin around it
+            image = image.crop(box) if box else image
+            image.thumbnail((132, 132))
             buffer = io.BytesIO()
             image.save(buffer, 'PNG')
             out.append(buffer.getvalue())
@@ -332,13 +379,79 @@ def _logos(root, library):
     return out[0], out[1]
 
 
+def page_title(text, caption=None):
+    """The page's name: a heading on the computer, the top bar on a phone."""
+    import streamlit as st
+    with st.container(key='page_head'):
+        st.subheader(text)
+        if caption:
+            st.caption(caption)
+
+
+_POSTERS = {}          # signature -> JPEG, shared by everybody on this server
+
+
+def poster(root, template, library):
+    """The real graphic of this week as a small JPEG (made once for each content)."""
+    if template == 'Locandina':
+        import poster_ui
+        config = poster_ui.week_config('Post 4:5')
+        return poster_ui.jpeg(config, poster_ui.crest_bytes(library) if config['boss'] == 'stemma' else None, 420)
+    from week_ui import thumbnail_signature, thumbnail
+    signature = thumbnail_signature(root, template, library)
+    if signature not in _POSTERS:
+        if len(_POSTERS) > 60:
+            _POSTERS.clear()
+        out = io.BytesIO()
+        thumbnail(root, template, library, (420, 525)).convert('RGB').save(out, 'JPEG', quality=78, optimize=True)
+        _POSTERS[signature] = out.getvalue()
+    return _POSTERS[signature]
+
+
+def _posters(root, library, match, today):
+    """4.0: this week's graphics as they really look; a tap opens the editor. Returns the function that draws
+    them: the page calls it at the end, so everything else is already on the screen."""
+    import streamlit as st
+    from sequence_ui import current_config
+    from week_ui import data_status
+    source = lambda t: 'Matchday Screen' if t == 'Locandina' else t          # the poster only needs the match
+    statuses = [(t, l, tile_status(t, data_status(source(t), current_config(source(t))), match, today)) for t, l, _ in TILES]
+    done = sum(1 for *_, (s, _) in statuses if s == 'PRONTA')
+    st.markdown(f'<div class="fs-title">Le grafiche della settimana<span>{done} di {len(statuses)} pronte</span></div>',
+                unsafe_allow_html=True)
+    slots, per_row = [], 2 if is_phone() else len(statuses)
+    with st.container(key='posters'):
+        for start in range(0, len(statuses), per_row):
+            columns = st.columns(per_row)
+            for column, (target, label, (status, color)) in zip(columns, statuses[start:start+per_row]):
+                with column, st.container(key='poster_'+target.replace(' ', '_')):
+                    slot = st.empty()
+                    slot.markdown('<div class="fs-wait"></div>', unsafe_allow_html=True)
+                    st.markdown(f'<div class="fs-cap">{label}<small style="color:{color}">{status.capitalize()}</small></div>',
+                                unsafe_allow_html=True)
+                    st.button(f'Apri {label}', key=f'tile_{target}', on_click=_goto, args=(target,))
+                slots.append((slot, target))
+
+    def fill():
+        for slot, target in slots:
+            try:
+                slot.image(poster(root, target, library), width='stretch')
+            except Exception as exc:                       # a broken picture must not hide the page
+                import robust
+                if robust.is_control(exc):
+                    raise
+                slot.caption('Anteprima non disponibile.')
+    return fill
+
+
 def home_hero(root, library):
-    """Top of 'La tua settimana': next match, this week's graphics, our place in the table."""
+    """Top of 'La tua settimana': next match, this week's graphics, our place in the table.
+    Returns the function that draws the graphics (called at the end of the page)."""
     import streamlit as st
     import opponent_form
     from sequence_ui import current_config
     from studio_state import sanitize_match
-    from week_ui import _now, _when, data_status
+    from week_ui import _now, _when
     today = _now().date()
     match = sanitize_match(st.session_state.get('shared_match'))
     logos = st.session_state.get('_home_logos')
@@ -349,19 +462,16 @@ def home_hero(root, library):
     matchday = current_config('Matchday Screen')
     form = opponent_form.decode(matchday.get('opponent_form'))
     sky = matchday.get('weather_note', '') if matchday.get('weather') else ''      # 3.25: the forecast, when there is one
-    st.markdown(match_card(match, today, logos[1], logos[2], form, sky), unsafe_allow_html=True)
+    import team_colors
+    pair = team_colors.pair(team_colors.colors_for(matchday))
+    theirs = pair[2] if pair else None
+    if not theirs or max(theirs)-min(theirs) < 40:                 # black, white or unknown: the colour of their poster
+        import poster_renderer as pr
+        boss = pr.catalog()['bosses'].get(pr.boss_for(match['opponent']))
+        theirs = tuple(boss['dark']) if boss else theirs
+    st.markdown(match_card(match, today, logos[1], logos[2], form, sky, theirs), unsafe_allow_html=True)
 
-    statuses = [(t, l, i, tile_status(t, data_status(t, current_config(t)), match, today)) for t, l, i in TILES]
-    done = sum(1 for *_, (s, _) in statuses if s == 'PRONTA')
-    st.markdown(f'**Da fare questa settimana** <span class="fs-muted" style="float:right">{done} di 4 pronte</span>',
-                unsafe_allow_html=True)
-    with st.container(key='home_tiles'):
-        for start in (0, 2):
-            columns = st.columns(2)
-            for column, (target, label, icon, (status, color)) in zip(columns, statuses[start:start+2]):
-                column.button(f'**{label}**  \n:{_tone(color)}[{status}]', icon=icon, key=f'tile_{target}',
-                              on_click=_goto, args=(target,), width='stretch')
-
+    fill = _posters(root, library, match, today)
     history = st.session_state.get('season_positions') or []
     if history:
         last = history[-1]
@@ -377,7 +487,5 @@ def home_hero(root, library):
         dot, text = '#9c8aa6', 'I dati del CSI arrivano da soli quando apri l\'app'
     st.markdown(f'<div class="fs-muted"><span class="fs-dot" style="background:{dot}"></span>{html.escape(text)}</div>',
                 unsafe_allow_html=True)
+    return fill
 
-
-def _tone(color):
-    return {GREEN: 'green', YELLOW: 'orange'}.get(color, 'gray')

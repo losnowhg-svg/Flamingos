@@ -96,7 +96,7 @@ CLASSIFICA_DEFAULT = dict(
     pink='#F268A8',cyan='#79DCF7',yellow='#FFC963',white='#F6F4FC',
     font_choice='CRT Terminal',logo_id='default',export_format='Post 4:5',
     duration=8,fps=24,video_scale=2,png_quality='Fine',
-    prev_pos=0,
+    prev_pos=0,special='schermo',head_to_head=True,
     standings=[dict(pos=i+1,team=t,pt=pt,g=g,v=v,n=n,p=p,gf=gf,gs=gs) for i,(t,pt,g,v,n,p,gf,gs) in enumerate(SAMPLE_STANDINGS)]
               +[empty_row(i+1) for i in range(len(SAMPLE_STANDINGS),MAX_TEAMS)],
     positions={k:list(v) for k,v in classifica.DEFAULT_POSITIONS.items()},
@@ -149,7 +149,8 @@ TEXT_LIMITS = dict(opponent_form=16,opponent_colors=15,opponent_colors_for=42,we
 def _choice_fields():
     import atmospheres, focus, frames, layouts, motion, title_fx, variety
     from crt_presets import PANEL_STYLES
-    return {'layout': layouts.options, 'intro_style': lambda t: tuple(variety.INTRO_STYLES),
+    import classifica_special
+    return {'layout': layouts.options, 'special': lambda t: tuple(classifica_special.STYLES), 'intro_style': lambda t: tuple(variety.INTRO_STYLES),
             'music_track': lambda t: tuple(variety.MUSIC_TRACKS), 'sprite_pose': lambda t: tuple(variety.POSE_MODES),
             'sprite_scene': lambda t: tuple(variety.SCENE_MODES),
             'atmosphere': lambda t: tuple(atmospheres.ATMOSPHERES), 'decor': lambda t: tuple(atmospheres.DETAILS),

@@ -93,6 +93,10 @@ def _apply(template, result):
     if updated is None:
         return
     count = config['team_count']
+    if config.get('head_to_head', True):                    # 4.0: with our new result among the matches
+        import standings_history as sh
+        rows = sh.head_to_head(updated['standings'][:count], round_matches()[0])
+        updated = dict(updated, standings=rows+[dict(r) for r in updated['standings'][len(rows):]])
     st.session_state['classifica_backup'] = dict(key=result['key'], label=config.get('round_label', ''),
                                                  rows=[dict(r) for r in config['standings'][:count]],
                                                  prev_pos=config.get('prev_pos', 0),

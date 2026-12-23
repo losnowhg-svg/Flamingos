@@ -54,7 +54,8 @@ def _rows_back(table, ours):
 
 
 def show_results(root, library):
-    st.subheader('📋 RISULTATI DELLA GIORNATA')
+    import app_shell
+    app_shell.page_title('RISULTATI DELLA GIORNATA')
     st.caption('Tutte le partite del girone in una grafica, la nostra illuminata. Le partite arrivano dal sito CSI '
                '(segnalibro o pagina incollata nella Settimana); qui puoi correggere o completare.')
     match = sanitize_match(st.session_state.get('shared_match'))
