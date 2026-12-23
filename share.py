@@ -12,6 +12,19 @@ import json
 LIMIT = 30_000_000        # bytes: beyond this a page with the file inside gets too heavy for a phone
 
 
+def on_demand(make, filename, mime, key, signature, label='Condividi (Instagram, WhatsApp...)'):
+    """4.0: the same, for a file made only when asked: make() -> bytes. signature: changes with the picture."""
+    import streamlit as st
+    flag = 'share_lazy_'+key
+    ready = st.session_state.get(flag)
+    if not ready or ready[0] != signature:
+        if not st.button(label, key='ask_'+flag, width='stretch', icon=':material/ios_share:'):
+            return
+        with st.spinner('Preparo il file...'):
+            ready = st.session_state[flag] = (signature, make())
+    _sheet([(ready[1], filename, mime)])
+
+
 def button(data, filename: str = '', mime: str = '', label: str = '📲 Condividi (Instagram, WhatsApp...)', key: str = ''):
     """data: bytes (with filename and mime) or a list of (bytes, filename, mime) for a carousel."""
     files = data if isinstance(data, list) else [(data, filename, mime)]
@@ -28,7 +41,11 @@ def button(data, filename: str = '', mime: str = '', label: str = '📲 Condivid
             st.session_state[flag] = mark
             st.rerun()
         return
-    label = '📲 Tocca qui per aprire la condivisione'
+    _sheet(files)
+
+
+def _sheet(files, label='📲 Tocca qui per aprire la condivisione'):
+    """The small page with the files inside that opens the phone's share sheet."""
     import streamlit.components.v1 as components
     payload = json.dumps([{'name': name, 'type': kind, 'data': base64.b64encode(blob).decode()} for blob, name, kind in files])
     html = f"""<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">

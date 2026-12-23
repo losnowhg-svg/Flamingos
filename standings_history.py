@@ -53,17 +53,51 @@ def table(matches, teams, upto=None, correction=None):
     return out
 
 
-def order(stats, teams):
-    """Teams sorted like the site: points, goal difference, goals scored, then the site's own order."""
+def order(stats, teams, matches=None):
+    """Teams sorted like the site: points, goal difference, goals scored, then the site's own order.
+    With `matches` the head-to-head comes first between teams level on points (see tied)."""
     rank = {t: i for i, t in enumerate(teams)}
-    return sorted(teams, key=lambda t: (-stats[t]['pt'], -(stats[t]['gf']-stats[t]['gs']), -stats[t]['gf'], rank[t]))
+    out = sorted(teams, key=lambda t: (-stats[t]['pt'], -(stats[t]['gf']-stats[t]['gs']), -stats[t]['gf'], rank[t]))
+    return out if matches is None else by_results(out, lambda t: stats[t]['pt'], matches)
+
+
+def tied(group, matches):
+    """4.0: teams level on points, sorted by the matches between them: points, then goal difference, then as they were.
+    Unchanged if some of them have not met yet."""
+    small = table([m for m in matches if m.get('score') is not None and _team(m['home'], group) and _team(m['away'], group)], group)
+    met = {frozenset((_team(m['home'], group), _team(m['away'], group))) for m in matches if m.get('score') is not None}
+    if any(frozenset((a, b)) not in met for i, a in enumerate(group) for b in group[i+1:]):
+        return list(group)
+    return sorted(group, key=lambda t: (-small[t]['pt'], -(small[t]['gf']-small[t]['gs'])))
+
+
+def by_results(teams, points, matches):
+    """The table's order with every group of teams level on points sorted by head-to-head."""
+    out, i = [], 0
+    while i < len(teams):
+        j = i
+        while j < len(teams) and points(teams[j]) == points(teams[i]):
+            j += 1
+        out += tied(teams[i:j], matches) if j-i > 1 else [teams[i]]
+        i = j
+    return out
+
+
+def head_to_head(rows, matches):
+    """4.0: the Classifica rows with the head-to-head between teams level on points, positions renumbered."""
+    named = [dict(r) for r in rows if str(r.get('team', '')).strip()]
+    if not matches or len({r['team'] for r in named}) != len(named):
+        return [dict(r) for r in rows]
+    of = {r['team']: r for r in named}
+    names = by_results([r['team'] for r in named], lambda t: int(of[t].get('pt') or 0), matches)
+    return [dict(of[t], pos=i+1) for i, t in enumerate(names)]
 
 
 def rounds_played(matches):
     return sorted({m['round'] for m in matches if m.get('score') is not None and m.get('round')})
 
 
-def positions(matches, rows, ours='FLAMINGOS'):
+def positions(matches, rows, ours='FLAMINGOS', head_to_head=False):
     """[{'round', 'pos', 'pt'}] for every round with results; rows: the real table now (site + pending)."""
     teams = [r['team'] for r in rows if str(r.get('team', '')).strip()]
     me = _team(ours, teams)
@@ -78,7 +112,8 @@ def positions(matches, rows, ours='FLAMINGOS'):
     out = []
     for rnd in rounds_played(matches):
         stats = table(matches, teams, rnd, correction)
-        out.append(dict(round=rnd, pos=order(stats, teams).index(me)+1, pt=stats[me]['pt']))
+        upto = [m for m in matches if (m.get('round') or 0) <= rnd] if head_to_head else None
+        out.append(dict(round=rnd, pos=order(stats, teams, upto).index(me)+1, pt=stats[me]['pt']))
     return out
 
 

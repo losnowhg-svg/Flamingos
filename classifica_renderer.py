@@ -234,6 +234,9 @@ def scene(config,home_logo,away_logo=None,font_bytes=None,render_scale=2):
 
 
 def png_bytes(config, home_logo, away_logo=None, font_bytes=None, format='Story 9:16', scale=2, supersample=2):
+    if config.get('special', 'schermo') != 'schermo':      # 4.0: Camino, Condominio (the video keeps the screen)
+        import classifica_special
+        return classifica_special.export(config, home_logo, 'Story 9:16' if format == 'Story 9:16' else 'Post 4:5', 'png', scale > 1)
     return export_png(scene, config, home_logo, away_logo, font_bytes, format, scale, supersample)
 
 

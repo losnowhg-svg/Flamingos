@@ -154,4 +154,6 @@ def show_poster(root, library):
                           mime='image/jpeg', width='stretch', key='poster_jpg', on_click='ignore', icon=':material/download:')
         b.download_button('Scarica PNG', lambda: pr.export(final, crest, 'png'), file_name=file_name(final, 'png'),
                           mime='image/png', width='stretch', key='poster_png', on_click='ignore', icon=':material/image:')
+        import share
+        share.on_demand(lambda: pr.export(final, crest, 'jpg'), file_name(final, 'jpg'), 'image/jpeg', 'poster', signature(final, crest))
         st.caption('Tutte e due in HD (2160 px). Il JPG è più leggero: va bene per WhatsApp e Instagram.')

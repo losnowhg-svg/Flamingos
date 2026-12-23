@@ -72,9 +72,22 @@ def posters():
         save(pr.render(dict(base, boss=slug), None, 4, 'boss'), (184, 130, 540, 575), f'boss-{slug}.webp')
 
 
+def specials():
+    """The Classifica looks: the screen, Camino and Condominio."""
+    import classifica_special as cs
+    config = sample('Classifica')
+    draw('Classifica', apply_preset(config, 'pc90'), OUT/'special-schermo.webp')
+    for style in cs.STYLES:
+        if style != 'schermo':
+            image = cs.render(dict(config, special=style), LOGO, 'Post 4:5', 'inverno')
+            image.resize(gallery.SIZE, Image.Resampling.LANCZOS).save(OUT/f'special-{style}.webp', 'WEBP', quality=74, method=6)
+
+
 def main(groups):
     if 'poster' in groups:
         posters()
+    if 'special' in groups:
+        specials()
     for template, slug in gallery.SLUG.items():
         if 'preset' in groups:
             for preset in PRESET_IDS:
@@ -100,6 +113,6 @@ def main(groups):
 
 
 if __name__ == '__main__':
-    main(set(sys.argv[1:]) or {'preset', 'layout', 'atmosphere', 'decor', 'frame', 'texture', 'title', 'panel', 'theme', 'poster'})
+    main(set(sys.argv[1:]) or {'preset', 'layout', 'atmosphere', 'decor', 'frame', 'texture', 'title', 'panel', 'theme', 'poster', 'special'})
     files = list(OUT.glob('*.webp'))
     print(len(files), 'miniature,', round(sum(f.stat().st_size for f in files)/1e6, 2), 'MB')

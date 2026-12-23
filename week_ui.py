@@ -112,11 +112,15 @@ def _set_calendar(models, revisions, fixtures, label):
     st.session_state.pop('png_Calendario', None)
 
 
+def _head_to_head(models):
+    return (models.get('Classifica') or {}).get('head_to_head', True) is not False
+
+
 def _climb(models, revisions, page, sync, force):
     """3.21: our place before the latest round, from the results: the Classifica shows the move by itself."""
     import standings_history as sh
     ours = sanitize_match(st.session_state.get('shared_match'))['our_name']
-    history = sh.positions(page['matches'], page['standings'], ours)
+    history = sh.positions(page['matches'], page['standings'], ours, _head_to_head(models))
     st.session_state['season_positions'] = history
     if not history:
         return
@@ -169,6 +173,9 @@ def apply_page(page, sync, force=False, today=None):
         for template in ('Matchday Screen', 'Full Time'):
             if template in models:                           # a new word on the site: read it again
                 models[template] = dict(models[template], opponent_colors_for='')
+    if _head_to_head(models):                            # 4.0: level on points, the matches between them decide
+        import standings_history as sh
+        page = dict(page, standings=sh.head_to_head(page['standings'], page['matches']))
     rows_sig = cs.signature(page['standings'])
     new_table = bool(force is True or rows_sig != sync.get('standings'))   # 3.26: not when only moving on
     if new_table:
@@ -458,6 +465,12 @@ def thumbnail_signature(root, template, library):
 
 def thumbnail(root, template, library, size=(300, 380)):
     config, home, away, font_bytes, _ = _thumbnail_parts(root, template, library)
+    if template == 'Classifica':
+        import special_ui
+        if special_ui.active(config):                      # 4.0: Camino or Condominio, as it will be published
+            image = Image.open(io.BytesIO(special_ui.jpeg(config, home, 'Post 4:5')))
+            image.thumbnail(size)
+            return image
     if template == 'Starting 7':
         image = r.compose(r.scene(config, home, font_bytes, 1), animated=False)
     else:

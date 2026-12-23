@@ -141,6 +141,15 @@ def _open_captions(template):
     st.session_state['studio_template'] = 'Didascalie'
 
 
+def _sorted(config, count):
+    """The first `count` rows by points, with the head-to-head if it is on, else goal difference."""
+    rows = sort_rows(config['standings'][:count])
+    if config.get('head_to_head', True):
+        import standings_history as sh
+        rows = sh.head_to_head(rows, st.session_state.get('csi_matches') or [])
+    return rows
+
+
 def show_studio(root: Path, template: str, library: dict):
     is_match = template == 'Matchday Screen'
     is_full = template == 'Full Time'
@@ -215,8 +224,8 @@ def show_studio(root: Path, template: str, library: dict):
         config[name] = st.selectbox(label, options, index=index, format_func=format_func, key=key(name), **kw)
         return config[name]
 
-    def check(name, label):
-        config[name] = st.checkbox(label, value=bool(config[name]), key=key(name))
+    def check(name, label, **kw):
+        config[name] = st.checkbox(label, value=bool(config[name]), key=key(name), **kw)
         return config[name]
 
     def color(name, label): config[name] = st.color_picker(label, config[name], key=key(name))
@@ -477,7 +486,7 @@ def show_studio(root: Path, template: str, library: dict):
                                 pass
                         config['standings'][i] = clean
                     if st.button('Ordina per punti', key=key('sort')):
-                        load_rows(sort_rows(config['standings'][:count]), 'Classifica riordinata.')
+                        load_rows(_sorted(config, count), 'Classifica riordinata.')
                 active = k.active_rows(config)
                 wrong = [x['team'] for x in active if x['v']+x['n']+x['p'] != x['g']]
                 if wrong: st.warning('V + N + P non torna con le giocate per: '+', '.join(wrong[:4])+'.')
@@ -501,6 +510,11 @@ def show_studio(root: Path, template: str, library: dict):
                     change = config['prev_pos']-ours_now
                     st.caption(f"Nel video: dal {config['prev_pos']}° al {ours_now}° "
                                + ('(▲ %d, verde)' % change if change > 0 else '(▼ %d, rosso)' % -change if change < 0 else '(=, giallo)'))
+                before = config['head_to_head']
+                if check('head_to_head', 'A pari punti contano gli scontri diretti',
+                         help='Come nel regolamento: tra squadre a pari punti decidono le partite giocate tra loro, '
+                              'poi la differenza reti. Vale anche per la nostra posizione nella Home.') != before:
+                    load_rows(_sorted(config, config['team_count']), 'Classifica riordinata.')
                 if check('show_zones', 'Colora promozione e spareggio'):
                     a, b = st.columns(2)
                     with a: number('promo_count', 'Posti promozione', 0, 8)
@@ -596,7 +610,16 @@ def show_studio(root: Path, template: str, library: dict):
                 logos_block()
 
     # ================================================================ STILE
-    if part == 'style':
+    if is_table and part == 'style':
+        import classifica_special
+        import gallery
+        with controls:
+            section('Aspetto', 'Camino e Condominio si riempiono da soli e cambiano con la stagione.')
+            tapped = gallery.picker('classifica_special', list(classifica_special.STYLES), config['special'],
+                                    classifica_special.STYLES, 'special')
+            config['special'] = tapped or config['special']
+    special = is_table and config['special'] != 'schermo'       # no preset, font or layers there
+    if part == 'style' and not special:
         with controls:
             if is_crt:
                 import gallery
@@ -747,7 +770,7 @@ def show_studio(root: Path, template: str, library: dict):
                 st.caption('Se una riga non entra, la dimensione viene ridotta da sola.')
 
     # ======================================================== ESPORTA (setup)
-    if part == 'export':
+    if part == 'export' and not special:
         with controls:
             section('Formato')
             a, b = st.columns(2)
@@ -774,6 +797,13 @@ def show_studio(root: Path, template: str, library: dict):
     away_id = config.get('away_logo_id')
     away = default_logo if away_id == 'default' else assets[away_id]['bytes'] if away_id in assets else None
 
+    if special:                                                # 4.0: Camino, Condominio: no layers to drag, no video
+        import special_ui
+        try:
+            special_ui.show(config, home, mobile_slot, preview_column, controls, part == 'export')
+        except Exception as exc:
+            st.error(f'Impossibile creare la grafica: {exc}')
+        return
     try:
         # Same settings as the previous run (a tab click, an expander...): reuse scene and editor payload.
         preview_key = hashlib.sha256(json.dumps({k_: v for k_, v in config.items() if k_ not in VIDEO_ONLY}, sort_keys=True).encode()
