@@ -221,6 +221,14 @@ import app_shell as _shell
 assert 'PROSSIMA PARTITA' in _shell.match_card(dict(our_name='FLAMINGOS', opponent='FC MUSTANGS', our_side='Ospiti',
     date='04/12/2099', kickoff='20:30', venue='X', round=11), _dt.date(2099, 12, 1))
 done.append('stile app sul telefono')
+import poster_renderer as _pr, classifica_special as _cs
+_poster = _pr.from_match(dict(opponent='GSO PONCARALE', our_name='FLAMINGOS', our_side='Ospiti', date='16/01/2027', kickoff='15:00',
+                              venue='ORATORIO PONCARALE VIA ROMA - PONCARALE BS', round=14))
+assert _pr.export(_poster, kind='jpg')[:2] == b'\xff\xd8' and _poster['boss'] == 'gso_poncarale'
+done.append('locandina della sfida')
+for _style in ('camino', 'condominio'):
+    assert _cs.export(dict(_df('Classifica'), special=_style), LOGO, 'Story 9:16', 'jpg', False)[:2] == b'\xff\xd8'
+done.append('camino e condominio')
 print('OK: '+', '.join(done))
 '''
 

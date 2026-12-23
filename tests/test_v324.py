@@ -36,7 +36,7 @@ class Built(unittest.TestCase):
         studio = (ROOT/'studio_ui.py').read_text()
         self.assertNotIn("st.tabs(['✏️ Contenuti', '🎨 Stile', '📤 Esporta'])", studio)
         self.assertIn("part = st.segmented_control('Sezione'", studio)
-        self.assertEqual(studio.count("if part == 'export':"), 2)
+        self.assertEqual(studio.count("if part == 'export'"), 2)
         self.assertIn('if phone:', studio)                                   # no drag editor on a phone
         self.assertIn('scale = 1 if phone else 2', studio)
 

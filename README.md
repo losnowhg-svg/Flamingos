@@ -1,4 +1,23 @@
-# Flamingos Studio 3.24
+# Flamingos Studio 4.0
+
+## Novita della 4.0
+- **Home con le grafiche vere.** Le sei grafiche della settimana si vedono come usciranno; un tocco apre l'editor.
+  La scheda della partita prende i colori delle due squadre.
+- **Lo stile si sceglie guardando**: preset, impaginazione, atmosfera, dettagli e temi sono file di miniature
+  (`gallery.py`, immagini in `static/stile`, fatte da `tools/make_thumbs.py`).
+- **Sul telefono** il nome della pagina sta nella barra in alto e l'anteprima è larga come lo schermo; scorrendo si
+  rimpicciolisce e resta visibile (dove il browser non lo sa fare resta piccola in alto).
+- **Locandina della sfida** (`poster_ui.py`, `poster_renderer.py`): il picchiaduro della settimana già compilato con
+  avversario, data, ora e campo. Un personaggio per ognuna delle 12 squadre del girone (`assets/boss`, disegnati da
+  `tools/make_bosses.py`), sei fenicotteri che cambiano a ogni giornata, storia e post, spazio per il sondaggio,
+  versione di Natale. Una squadra senza personaggio usa il suo stemma in pixel.
+- **Classifica Camino e Condominio** (`classifica_special.py`): si riempiono da sole, post e storia in HD, e seguono la
+  stagione (Natale, inverno, primavera).
+- **Scontri diretti**: a pari punti decidono le partite tra le squadre (si spegne in *Classifica > Testi e zone*); vale
+  anche per la nostra posizione e l'andamento.
+- Wrapped: correggere una partita non blocca più le altre. Pagelle e figurine restano sull'ultima partita giocata anche
+  dopo che il Full Time è passato alla prossima. Figurine costruisce solo la sezione aperta.
+- Barra in basso: Home, Matchday, Convocati, Full Time, Altro.
 
 ## Novita della 3.24: molto più veloce sul telefono
 Misurato con le foto automatiche da iPhone (stesso server di prova, prima e dopo):

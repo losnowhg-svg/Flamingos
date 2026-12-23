@@ -64,7 +64,10 @@ def show_wrapped(root: Path, library):
         from ui_utils import auto_table
 
         def store_games(records):
-            st.session_state['season_games'] = _parse(records)
+            import integration as ig
+            st.session_state['season_games'] = ig.corrections(
+                _parse(records), ss.our_games(st.session_state.get('csi_matches') or [], ours),
+                st.session_state.get('season_games') or [])
             save_week()
 
         rows, saved_now = auto_table('wrapped_games', _rows(games), store_games,

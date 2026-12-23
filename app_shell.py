@@ -451,7 +451,7 @@ def home_hero(root, library):
     import opponent_form
     from sequence_ui import current_config
     from studio_state import sanitize_match
-    from week_ui import _now, _when, data_status
+    from week_ui import _now, _when
     today = _now().date()
     match = sanitize_match(st.session_state.get('shared_match'))
     logos = st.session_state.get('_home_logos')
@@ -464,7 +464,12 @@ def home_hero(root, library):
     sky = matchday.get('weather_note', '') if matchday.get('weather') else ''      # 3.25: the forecast, when there is one
     import team_colors
     pair = team_colors.pair(team_colors.colors_for(matchday))
-    st.markdown(match_card(match, today, logos[1], logos[2], form, sky, pair[2] if pair else None), unsafe_allow_html=True)
+    theirs = pair[2] if pair else None
+    if not theirs or max(theirs)-min(theirs) < 40:                 # black, white or unknown: the colour of their poster
+        import poster_renderer as pr
+        boss = pr.catalog()['bosses'].get(pr.boss_for(match['opponent']))
+        theirs = tuple(boss['dark']) if boss else theirs
+    st.markdown(match_card(match, today, logos[1], logos[2], form, sky, theirs), unsafe_allow_html=True)
 
     fill = _posters(root, library, match, today)
     history = st.session_state.get('season_positions') or []

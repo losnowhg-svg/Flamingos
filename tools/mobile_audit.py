@@ -11,8 +11,8 @@ from playwright.sync_api import sync_playwright
 
 URL, OUT = sys.argv[1], Path(sys.argv[2])
 OUT.mkdir(parents=True, exist_ok=True)
-PAGES = ['La tua settimana', 'Matchday', 'Convocati', 'Full Time', 'Classifica', 'Calendario',
-         'Video con transizioni', 'Didascalie', 'Wrapped', 'Squadra e copertine']
+PAGES = ['La tua settimana', 'Matchday', 'Locandina', 'Convocati', 'Full Time', 'Classifica', 'Calendario',
+         'Video con transizioni', 'Didascalie', 'Wrapped', 'Figurine e pagelle', 'Squadra e copertine']
 TABS = ['Stile', 'Esporta']
 HEADS_PAGE = {'Matchday': 'MATCHDAY', 'Full Time': 'FULL TIME', 'Classifica': 'CLASSIFICA'}
 
@@ -125,11 +125,11 @@ with sync_playwright() as p:
     # 3.23: the bottom bar, as a phone user taps it; 3.24: how long each tap takes (twice: first and again)
     bar = page.locator('.st-key-bottom_nav')
     print('barra in basso visibile:', bar.count() and bar.first.is_visible(), flush=True)
-    HEADS = {'Matchday': 'MATCHDAY', 'Full Time': 'FULL TIME', 'Classifica': 'CLASSIFICA', 'Altro': 'ALTRO',
+    HEADS = {'Matchday': 'MATCHDAY', 'Convocati': 'CONVOCATI', 'Full Time': 'FULL TIME', 'Altro': 'ALTRO',
              'Home': 'LA TUA SETTIMANA'}
     times = {}
     for round_ in (1, 2):
-        for label in ('Matchday', 'Full Time', 'Classifica', 'Altro', 'Home'):
+        for label in ('Matchday', 'Convocati', 'Full Time', 'Altro', 'Home'):
             try:
                 seconds = timed_tap(page, bar.get_by_role('button').filter(has_text=label).first, HEADS[label])
                 times.setdefault(label, []).append(seconds)
@@ -144,14 +144,14 @@ with sync_playwright() as p:
                 print('barra', label, 'non riuscita:', exc, flush=True)
     # 3.24: a part of the week on the phone
     try:
-        pill = page.locator('[data-testid="stButtonGroup"] button').filter(has_text='Grafiche')
+        pill = page.locator('[data-testid="stButtonGroup"] button').filter(has_text='Kit partita')
         if pill.count():
             seconds = timed_tap(page, pill.first, 'LA TUA SETTIMANA')
-            print(f'TEMPO Home > Grafiche: {seconds:.2f}s, {TRAFFIC["bytes"]/1e6:.2f} MB', flush=True)
+            print(f'TEMPO Home > Kit: {seconds:.2f}s, {TRAFFIC["bytes"]/1e6:.2f} MB', flush=True)
             settle(page, 5)
-            shot(page, 'barra_Home_grafiche')
+            shot(page, 'barra_Home_kit')
     except Exception as exc:
-        print('Home > Grafiche non riuscita:', exc, flush=True)
+        print('Home > Kit non riuscita:', exc, flush=True)
     for label, values in times.items():
         print(f'TEMPI {label}: ' + ' / '.join(f'{v:.2f}s' for v in values), flush=True)
     for i, name in enumerate(PAGES):

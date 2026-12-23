@@ -466,6 +466,8 @@ def thumbnail_signature(root, template, library):
 def thumbnail(root, template, library, size=(300, 380)):
     config, home, away, font_bytes, _ = _thumbnail_parts(root, template, library)
     if template == 'Classifica':
+        import io
+        from PIL import Image
         import special_ui
         if special_ui.active(config):                      # 4.0: Camino or Condominio, as it will be published
             image = Image.open(io.BytesIO(special_ui.jpeg(config, home, 'Post 4:5')))
