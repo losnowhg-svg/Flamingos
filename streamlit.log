@@ -1,0 +1,42 @@
+2026-12-23 16:24:09.540 Uvicorn server started on :::8501
+
+  You can now view your Streamlit app in your browser.
+
+  Local URL: http://localhost:8501
+  Network URL: http://10.1.0.186:8501
+  External URL: http://52.157.36.39:8501
+
+[perf] archivio in attesa 446ms | avvio=126 import=314 condiviso+menu=2 archivio=4
+[perf] Settimana 1728ms | avvio=0 import=1 condiviso+menu=1 archivio=0 stemmi+settimana=11 csi+avvisi=2 pagina=1708 stagione+salvataggio=4
+[perf] Settimana 551ms | avvio=0 import=2 condiviso+menu=2 archivio=1 stemmi+settimana=0 csi+avvisi=0 pagina=545 stagione+salvataggio=1
+[perf] Matchday Screen 53ms | avvio=1 import=1 condiviso+menu=3 archivio=1 stemmi+settimana=0 csi+avvisi=0 pagina=46 stagione+salvataggio=2
+[perf] Convocati 71ms | avvio=1 import=1 condiviso+menu=3 archivio=1 stemmi+settimana=0 csi+avvisi=0 pagina=63 stagione+salvataggio=2
+[perf] Full Time 49ms | avvio=1 import=1 condiviso+menu=3 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=41 stagione+salvataggio=2
+[perf] Altro 6ms | avvio=0 import=1 condiviso+menu=1 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=2 stagione+salvataggio=1
+[perf] Settimana 90ms | avvio=0 import=1 condiviso+menu=1 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=86 stagione+salvataggio=1
+[perf] Matchday Screen 18ms | avvio=1 import=1 condiviso+menu=2 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=12 stagione+salvataggio=2
+[perf] Convocati 22ms | avvio=0 import=1 condiviso+menu=2 archivio=0 stemmi+settimana=0 csi+avvisi=1 pagina=15 stagione+salvataggio=2
+[perf] Full Time 19ms | avvio=0 import=0 condiviso+menu=1 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=15 stagione+salvataggio=1
+[perf] Altro 6ms | avvio=0 import=1 condiviso+menu=1 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=2 stagione+salvataggio=1
+[perf] Settimana 31ms | avvio=1 import=1 condiviso+menu=3 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=25 stagione+salvataggio=1
+[perf] Settimana 26ms | avvio=1 import=1 condiviso+menu=2 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=21 stagione+salvataggio=1
+[perf] Matchday Screen 15ms | avvio=0 import=1 condiviso+menu=1 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=11 stagione+salvataggio=1
+[perf] Matchday Screen 43ms | avvio=1 import=1 condiviso+menu=2 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=38 stagione+salvataggio=2
+[perf] Matchday Screen 1729ms | avvio=0 import=1 condiviso+menu=2 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=1724 stagione+salvataggio=2
+[perf] Locandina 180ms | avvio=0 import=1 condiviso+menu=2 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=174 stagione+salvataggio=1
+[perf] Convocati 24ms | avvio=1 import=1 condiviso+menu=3 archivio=1 stemmi+settimana=0 csi+avvisi=0 pagina=17 stagione+salvataggio=1
+[perf] Full Time 28ms | avvio=1 import=1 condiviso+menu=3 archivio=1 stemmi+settimana=0 csi+avvisi=0 pagina=20 stagione+salvataggio=1
+[perf] Full Time 38ms | avvio=1 import=1 condiviso+menu=3 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=30 stagione+salvataggio=2
+[perf] Full Time 1587ms | avvio=1 import=1 condiviso+menu=2 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=1580 stagione+salvataggio=3
+[perf] Classifica 409ms | avvio=1 import=1 condiviso+menu=3 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=402 stagione+salvataggio=2
+[perf] Classifica 32ms | avvio=1 import=1 condiviso+menu=2 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=26 stagione+salvataggio=3
+[perf] Classifica 1877ms | avvio=0 import=1 condiviso+menu=2 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=1872 stagione+salvataggio=2
+[perf] Calendario 38ms | avvio=2 import=1 condiviso+menu=3 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=31 stagione+salvataggio=1
+[perf] Sequenza video 724ms | avvio=0 import=1 condiviso+menu=1 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=720 stagione+salvataggio=1
+[perf] Didascalie 19ms | avvio=0 import=1 condiviso+menu=2 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=15 stagione+salvataggio=1
+[perf] Wrapped 195ms | avvio=0 import=1 condiviso+menu=2 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=190 stagione+salvataggio=2
+[perf] Figurine 48ms | avvio=0 import=1 condiviso+menu=2 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=44 stagione+salvataggio=1
+[perf] Instagram 2826ms | avvio=1 import=1 condiviso+menu=2 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=2821 stagione+salvataggio=1
+[perf] archivio in attesa 4ms | avvio=0 import=2 condiviso+menu=2 archivio=0
+[perf] Settimana 601ms | avvio=0 import=1 condiviso+menu=1 archivio=0 stemmi+settimana=0 csi+avvisi=0 pagina=596 stagione+salvataggio=1
+[perf] Settimana 64ms | avvio=0 import=2 condiviso+menu=2 archivio=1 stemmi+settimana=0 csi+avvisi=0 pagina=57 stagione+salvataggio=1
